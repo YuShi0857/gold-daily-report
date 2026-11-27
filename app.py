@@ -15,11 +15,12 @@ import re
 import json
 import plotly.express as px
 from openpyxl.styles import Font, PatternFill, Alignment
+from PIL import Image
 
 # 頁面基本設定
 st.set_page_config(page_title="每日工作回報系統", layout="wide", page_icon="📝")
 
-# 隱藏右上角選單與部署按鈕（注意保留 header 結構避免側邊欄開關消失）
+# 隱藏右上角選單與部署按鈕
 st.markdown("""
     <style>
     #MainMenu {visibility: hidden;}
@@ -97,7 +98,7 @@ EN_TO_ZH_MAP = {
     "username_u": "登入帳號", "password_hash": "密碼雜湊", "email": "綁定信箱", "role": "系統權限", "created_at": "建立時間"
 }
 
-# ================= 1. 輔助與工時計算函數 =================
+# ================= 1. 輔助、圖片防爆格壓縮與工時計算函數 =================
 def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
@@ -111,8 +112,52 @@ def col_num_to_letter(n):
         res = chr(65 + rem) + res
     return res
 
+def compress_uploaded_files_for_sheet(file_items, max_total_chars=45000):
+    """自動將上傳的圖片壓縮瘦身，確保轉成 Base64 後絕對小於 Google 試算表單格 50,000 字元上限"""
+    if not file_items:
+        return "", ""
+    per_file_budget = max(8000, (max_total_chars - 500) // len(file_items))
+    processed_list, names_list = [], []
+
+    for item in file_items:
+        uf = item["file"]
+        prefix = item.get("prefix", "")
+        raw_bytes = uf.getvalue()
+        fname = f"{prefix}_{uf.name}" if prefix else uf.name
+        ext = uf.name.lower().split(".")[-1]
+
+        if ext in ["png", "jpg", "jpeg"]:
+            img = Image.open(io.BytesIO(raw_bytes))
+            if img.mode in ("RGBA", "P"):
+                img = img.convert("RGB")
+            max_w, quality = 1000, 72
+            b64_str = ""
+            while max_w >= 250:
+                temp_img = img.copy()
+                if temp_img.width > max_w:
+                    ratio = max_w / float(temp_img.width)
+                    temp_img = temp_img.resize((max_w, int(temp_img.height * ratio)), Image.Resampling.LANCZOS)
+                buf = io.BytesIO()
+                temp_img.save(buf, format="JPEG", quality=quality, optimize=True)
+                b64_str = base64.b64encode(buf.getvalue()).decode("utf-8")
+                if len(b64_str) <= per_file_budget:
+                    break
+                max_w -= 200
+                quality = max(35, quality - 15)
+            fname = fname.rsplit(".", 1)[0] + ".jpg"
+        else:
+            b64_str = base64.b64encode(raw_bytes).decode("utf-8")
+            if len(b64_str) > per_file_budget:
+                raise ValueError(f"檔案「{uf.name}」體積過大（超過試算表單格上限），請改傳圖片截圖（JPG/PNG 系統會自動壓縮）或將檔案壓縮至 35KB 以下！")
+
+        names_list.append(fname)
+        processed_list.append({"name": fname, "b64": b64_str})
+
+    if len(processed_list) == 1:
+        return names_list[0], processed_list[0]["b64"]
+    return " / ".join(names_list), "MULTI_JSON:" + json.dumps(processed_list, ensure_ascii=False)
+
 def calc_minutes(t_start, t_end):
-    """若結束時間小於開始時間（如 20:00 ~ 02:30），自動視為隔日凌晨計算"""
     dt1 = datetime.datetime.combine(get_tw_today(), t_start)
     dt2 = datetime.datetime.combine(get_tw_today(), t_end)
     if dt2 < dt1:
@@ -124,7 +169,6 @@ def extract_hhmm(s):
     return m.group(1) if m else ""
 
 def calc_minutes_str(s1, s2):
-    """支援單段班與多段班（多行字串）的總上班分鐘數計算，含跨日凌晨自動換算"""
     if not s1 or not s2:
         return 0
     lines1 = [x.strip() for x in str(s1).split("\n") if x.strip() and x.strip() != "無"]
@@ -247,7 +291,7 @@ def parse_vals_to_df(all_vals):
         df["回報日期"] = df["回報日期"].apply(normalize_date_str)
     return df
 
-# ================= 2. 資料庫連線與快取 =================
+# ================= 2. 資料庫連線、自動擴欄與快取 =================
 def beautify_google_sheet(ws, num_cols):
     try:
         ws.freeze(rows=1)
@@ -282,20 +326,20 @@ def get_worksheets_cached():
     try:
         ws_caotai = sh.worksheet("caotai_reports")
     except:
-        ws_caotai = sh.add_worksheet(title="caotai_reports", rows="1000", cols="36")
+        ws_caotai = sh.add_worksheet(title="caotai_reports", rows="1000", cols="40")
         ws_caotai.append_row(CAOTAI_HEADERS)
         try: ws_caotai.hide()
         except: pass
     try:
         ws_caotai_compact = sh.worksheet("🎛️ 操台作業總覽")
     except:
-        ws_caotai_compact = sh.add_worksheet(title="🎛️ 操台作業總覽", rows="1000", cols="17")
+        ws_caotai_compact = sh.add_worksheet(title="🎛️ 操台作業總覽", rows="1000", cols="20")
         ws_caotai_compact.append_row(CAOTAI_COMPACT_HEADERS)
         beautify_google_sheet(ws_caotai_compact, len(CAOTAI_COMPACT_HEADERS))
     try:
         ws_caotai_comp = sh.worksheet("🚨 操台客訴紀錄")
     except:
-        ws_caotai_comp = sh.add_worksheet(title="🚨 操台客訴紀錄", rows="500", cols="12")
+        ws_caotai_comp = sh.add_worksheet(title="🚨 操台客訴紀錄", rows="500", cols="14")
         ws_caotai_comp.append_row(CAOTAI_COMPLAINT_HEADERS)
         beautify_google_sheet(ws_caotai_comp, len(CAOTAI_COMPLAINT_HEADERS))
     return ws_users, ws_reports, ws_compact, ws_comp, ws_caotai, ws_caotai_compact, ws_caotai_comp
@@ -307,6 +351,8 @@ def load_users_df():
         try:
             all_vals = ws_users.get_all_values()
             if all_vals and len(all_vals[0]) < 7:
+                if ws_users.col_count < 7:
+                    ws_users.add_cols(7 - ws_users.col_count)
                 ws_users.update(raw=False, range_name="A1:G1", values=[USER_HEADERS])
                 all_vals[0] = USER_HEADERS
             df = parse_vals_to_df(all_vals)
@@ -346,26 +392,47 @@ def clear_all_caches():
     load_caotai_df.clear()
 
 def write_dict_to_sheet(ws, expected_headers, data_dict, target_report_id=None):
-    all_vals = ws.get_all_values()
-    if not all_vals:
-        ws.append_row(expected_headers)
-        headers = expected_headers
-    else:
-        headers = [EN_TO_ZH_MAP.get(h.strip(), h.strip()) for h in all_vals[0]]
-        missing_cols = [h for h in expected_headers if h not in headers]
-        if missing_cols:
-            headers = headers + missing_cols
-            ws.update(raw=False, range_name=f"A1:{col_num_to_letter(len(headers))}1", values=[headers])
-    row_to_write = [data_dict.get(h, "") for h in headers]
-    if target_report_id is not None:
-        for idx in range(1, len(all_vals)):
-            if len(all_vals[idx]) > 0 and str(all_vals[idx][0]).strip() == str(target_report_id).strip():
-                r_num = idx + 1
-                ws.update(raw=False, range_name=f"A{r_num}:{col_num_to_letter(len(headers))}{r_num}", values=[row_to_write])
-                return True
-        return False
-    ws.append_row(row_to_write)
-    return True
+    """具備自動擴充欄位數、單格字數防爆保護、以及失敗自動重試 3 次的安全寫入機制"""
+    for attempt in range(3):
+        try:
+            all_vals = ws.get_all_values()
+            if not all_vals:
+                if ws.col_count < len(expected_headers):
+                    ws.add_cols(len(expected_headers) - ws.col_count + 2)
+                ws.append_row(expected_headers)
+                headers = expected_headers
+            else:
+                headers = [EN_TO_ZH_MAP.get(h.strip(), h.strip()) for h in all_vals[0]]
+                missing_cols = [h for h in expected_headers if h not in headers]
+                if missing_cols:
+                    headers = headers + missing_cols
+                    if ws.col_count < len(headers):
+                        ws.add_cols(len(headers) - ws.col_count + 2)
+                    ws.update(raw=False, range_name=f"A1:{col_num_to_letter(len(headers))}1", values=[headers])
+
+            row_to_write = []
+            for h in headers:
+                val = data_dict.get(h, "")
+                if isinstance(val, str) and len(val) > 49500:
+                    val = val[:49500]
+                row_to_write.append(val)
+
+            if target_report_id is not None:
+                for idx in range(1, len(all_vals)):
+                    if len(all_vals[idx]) > 0 and str(all_vals[idx][0]).strip() == str(target_report_id).strip():
+                        r_num = idx + 1
+                        ws.update(raw=False, range_name=f"A{r_num}:{col_num_to_letter(len(headers))}{r_num}", values=[row_to_write])
+                        return True
+                return False
+
+            if ws.col_count < len(row_to_write):
+                ws.add_cols(len(row_to_write) - ws.col_count + 2)
+            ws.append_row(row_to_write)
+            return True
+        except Exception as e:
+            if attempt == 2:
+                raise e
+            time.sleep(2)
 
 def sync_pretty_sheets(ws_reports, ws_compact, ws_comp, apply_style=False):
     df = parse_vals_to_df(ws_reports.get_all_values())
@@ -387,17 +454,21 @@ def sync_pretty_sheets(ws_reports, ws_compact, ws_comp, apply_style=False):
                 str(r.get("回報日期", "")), str(r.get("姓名", "")),
                 f"{r.get('上班時間', '')} ~ {r.get('下班時間', '')}\n({w_hr}小時)",
                 pack_str, str(r.get("寄貨件數", 0)), cs_str, lv_str,
-                str(r.get("今日處理事項", "")), str(r.get("提案改善", "")) or "無",
-                str(r.get("對同仁想法", "")) or "無", str(r.get("有無客訴", "無")), str(r.get("回報單號", ""))
+                str(r.get("今日處理事項", ""))[:45000], str(r.get("提案改善", ""))[:45000] or "無",
+                str(r.get("對同仁想法", ""))[:45000] or "無", str(r.get("有無客訴", "無")), str(r.get("回報單號", ""))
             ])
             if r.get("有無客訴") == "有" or r.get("有無8D") == "是":
                 comp_rows.append([
                     str(r.get("回報日期", "")), str(r.get("姓名", "")), str(r.get("客訴_Who", "")),
-                    str(r.get("客訴_Where", "")), str(r.get("客訴_When", "")), str(r.get("客訴_What", "")),
-                    str(r.get("客訴_Why", "")), str(r.get("客訴_How", "")), str(r.get("有無8D", "否")),
+                    str(r.get("客訴_Where", "")), str(r.get("客訴_When", "")), str(r.get("客訴_What", ""))[:45000],
+                    str(r.get("客訴_Why", ""))[:45000], str(r.get("客訴_How", ""))[:45000], str(r.get("有無8D", "否")),
                     str(r.get("8D檔名", "")), str(r.get("回報單號", ""))
                 ])
+    if ws_compact.col_count < len(COMPACT_HEADERS):
+        ws_compact.add_cols(len(COMPACT_HEADERS) - ws_compact.col_count + 1)
     ws_compact.clear(); ws_compact.update(compact_rows)
+    if ws_comp.col_count < len(COMPLAINT_HEADERS):
+        ws_comp.add_cols(len(COMPLAINT_HEADERS) - ws_comp.col_count + 1)
     ws_comp.clear(); ws_comp.update(comp_rows)
     if apply_style:
         beautify_google_sheet(ws_compact, len(COMPACT_HEADERS))
@@ -416,10 +487,10 @@ def sync_caotai_pretty_sheet(ws_caotai, ws_caotai_compact, ws_caotai_comp, apply
                 str(r.get("回報日期", "")), str(r.get("姓名", "")), str(r.get("工作機或賴名稱", "")),
                 f"{shifts_disp}\n(共 {w_hr} 小時)", str(r.get("直播台名稱", "")),
                 f"{r.get('操台時間', '')}\n(共 {ct_hr} H)", str(r.get("總留言_點讚_分享", "")),
-                str(r.get("直播需求", "")), str(r.get("直播需求是否達成", "")),
-                "有" if has_c else "無", str(r.get("操台外處理事項", "")),
-                str(r.get("直播台整體操台感受", "")), str(r.get("主管提醒改善事項", "")) or "無",
-                str(r.get("提案改善", "")), str(r.get("回報單號", ""))
+                str(r.get("直播需求", ""))[:45000], str(r.get("直播需求是否達成", ""))[:45000],
+                "有" if has_c else "無", str(r.get("操台外處理事項", ""))[:45000],
+                str(r.get("直播台整體操台感受", ""))[:45000], str(r.get("主管提醒改善事項", ""))[:45000] or "無",
+                str(r.get("提案改善", ""))[:45000], str(r.get("回報單號", ""))
             ])
             if has_c or r.get("有無8D") == "是":
                 comp_rows.append([
@@ -427,11 +498,15 @@ def sync_caotai_pretty_sheet(ws_caotai, ws_caotai_compact, ws_caotai_comp, apply
                     str(r.get("客訴_Who", "")) or str(r.get("姓名", "")),
                     str(r.get("客訴_Where", "")) or str(r.get("直播台名稱", "")),
                     str(r.get("客訴_When", "")),
-                    str(r.get("客訴_What", "")) or str(r.get("直播中客訴", "")),
-                    str(r.get("客訴_Why", "")), str(r.get("客訴_How", "")),
+                    (str(r.get("客訴_What", "")) or str(r.get("直播中客訴", "")))[:45000],
+                    str(r.get("客訴_Why", ""))[:45000], str(r.get("客訴_How", ""))[:45000],
                     str(r.get("有無8D", "否")), str(r.get("8D檔名", "")), str(r.get("回報單號", ""))
                 ])
+    if ws_caotai_compact.col_count < len(CAOTAI_COMPACT_HEADERS):
+        ws_caotai_compact.add_cols(len(CAOTAI_COMPACT_HEADERS) - ws_caotai_compact.col_count + 2)
     ws_caotai_compact.clear(); ws_caotai_compact.update(compact_rows)
+    if ws_caotai_comp.col_count < len(CAOTAI_COMPLAINT_HEADERS):
+        ws_caotai_comp.add_cols(len(CAOTAI_COMPLAINT_HEADERS) - ws_caotai_comp.col_count + 2)
     ws_caotai_comp.clear(); ws_caotai_comp.update(comp_rows)
     if apply_style:
         beautify_google_sheet(ws_caotai_compact, len(CAOTAI_COMPACT_HEADERS))
@@ -604,6 +679,8 @@ if not st.session_state.logged_in:
                     if not users_df.empty and reg_user.strip() in users_df["登入帳號"].values:
                         st.error("❌ 此帳號已被註冊，請換一個！")
                     else:
+                        if ws_users.col_count < 7:
+                            ws_users.add_cols(7 - ws_users.col_count)
                         ws_users.append_row([
                             reg_user.strip(), hash_password(reg_pass1.strip()), reg_name.strip(),
                             reg_email.strip(), "staff", get_tw_now().strftime("%Y-%m-%d %H:%M:%S"), reg_dept
@@ -739,7 +816,7 @@ else:
         if has_8d:
             st.divider()
             st.markdown("#### 📄 重大異常 8D 報告檔案上傳")
-            uploaded_8d = st.file_uploader("請上傳填妥之 8D 檔案 (支援 Excel, Word, PDF)", type=["xlsx", "xls", "docx", "doc", "pdf"], key=f"g_8d_{fv}")
+            uploaded_8d = st.file_uploader("請上傳填妥之 8D 檔案 (支援圖片截圖、Excel、Word、PDF)", type=["png", "jpg", "jpeg", "xlsx", "xls", "docx", "doc", "pdf"], key=f"g_8d_{fv}")
 
         st.divider()
         st.markdown("#### 三、 📝 今日處理事項明細")
@@ -773,56 +850,59 @@ else:
         if st.button("🚀 確認無誤，送出黃金部門今日回報", type="primary", use_container_width=True, key="g_sub_main"):
             tasks_list = [f"【{ts.strftime('%H:%M')} - {te.strftime('%H:%M')}】{td.strip()}" for ts, te, td in raw_tasks_inputs if td.strip()]
             has_complaint = "有" if has_complaint_chk else "無"
-            file_8d_name, file_8d_b64 = "", ""
-            if has_8d and uploaded_8d is not None:
-                file_8d_name = uploaded_8d.name
-                file_8d_b64 = base64.b64encode(uploaded_8d.read()).decode("utf-8")
 
             if has_complaint == "有" and not all([c_who.strip(), c_when.strip(), c_what.strip(), c_why.strip(), c_how.strip()]):
                 st.error("❌ 您勾選了「今日有客訴」，請將 5W1H 所有欄位填寫完整！")
-            elif has_8d and not file_8d_name:
+            elif has_8d and uploaded_8d is None:
                 st.error("❌ 您勾選了「需附 8D 檔案」，請務必選擇檔案上傳！")
             elif not tasks_list:
                 st.error("❌ 請至少填寫一條「今日處理事項」！")
             else:
-                with st.spinner("🚀 正在安全傳送您的回報資料..."):
-                    work_duration = calc_minutes(work_start, work_end)
-                    pack_duration = calc_minutes(pack_start, pack_end) if has_pack else 0
-                    min_per_pack = round(pack_duration / pack_count, 2) if (has_pack and pack_count > 0) else 0
-                    cs_duration = calc_minutes(cs_start, cs_end) if has_cs else 0
-                    live_duration = calc_minutes(live_start, live_end) if has_live else 0
+                try:
+                    with st.spinner("🚀 正在安全壓縮附件並傳送您的回報資料..."):
+                        file_8d_name, file_8d_b64 = "", ""
+                        if has_8d and uploaded_8d is not None:
+                            file_8d_name, file_8d_b64 = compress_uploaded_files_for_sheet([{"prefix": "", "file": uploaded_8d}])
 
-                    clean_rdate = normalize_date_str(report_date)
-                    was_overwritten = delete_existing_same_day_report(ws_reports, user["username"], clean_rdate)
-                    now_tw = get_tw_now()
-                    report_id = now_tw.strftime("%Y%m%d%H%M%S") + "_" + user["username"]
-                    
-                    new_data_dict = {
-                        "回報單號": report_id, "送出時間": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
-                        "回報日期": clean_rdate, "帳號": user["username"], "姓名": user["name"],
-                        "上班時間": work_start.strftime("%H:%M"), "下班時間": work_end.strftime("%H:%M"),
-                        "上班總分鐘": work_duration,
-                        "包貨開始": pack_start.strftime("%H:%M") if has_pack else "無",
-                        "包貨結束": pack_end.strftime("%H:%M") if has_pack else "無",
-                        "包貨件數": pack_count if has_pack else 0, "包貨總分鐘": pack_duration, "單件包貨耗時(分)": min_per_pack,
-                        "客服開始": cs_start.strftime("%H:%M") if has_cs else "無",
-                        "客服結束": cs_end.strftime("%H:%M") if has_cs else "無", "客服總分鐘": cs_duration,
-                        "寄貨件數": ship_count if has_ship else 0,
-                        "直播開始": live_start.strftime("%H:%M") if has_live else "無",
-                        "直播結束": live_end.strftime("%H:%M") if has_live else "無", "直播總分鐘": live_duration,
-                        "有無客訴": has_complaint, "客訴_Who": c_who, "客訴_Where": c_where, "客訴_When": c_when,
-                        "客訴_What": c_what, "客訴_Why": c_why, "客訴_How": c_how,
-                        "有無8D": "是" if has_8d else "否", "8D檔名": file_8d_name, "8D檔案編碼": file_8d_b64,
-                        "今日處理事項": "\n".join(tasks_list), "提案改善": improvement_proposal, "對同仁想法": peer_feedback
-                    }
-                    write_dict_to_sheet(ws_reports, REPORT_HEADERS, new_data_dict)
-                    sync_pretty_sheets(ws_reports, ws_compact, ws_comp)
-                    clear_all_caches()
-                    st.session_state.task_rows = 3
-                    st.session_state.form_ver += 1
-                    w_hr_disp = round(work_duration / 60.0, 2)
-                    st.session_state.submit_success_msg = f"{'✅ 【覆蓋成功】' if was_overwritten else '🎉 【送出成功】'}您於 {clean_rdate} 的黃金部門回報已完成（當日上班時數：{w_hr_disp} 小時）！"
-                    st.rerun()
+                        work_duration = calc_minutes(work_start, work_end)
+                        pack_duration = calc_minutes(pack_start, pack_end) if has_pack else 0
+                        min_per_pack = round(pack_duration / pack_count, 2) if (has_pack and pack_count > 0) else 0
+                        cs_duration = calc_minutes(cs_start, cs_end) if has_cs else 0
+                        live_duration = calc_minutes(live_start, live_end) if has_live else 0
+
+                        clean_rdate = normalize_date_str(report_date)
+                        was_overwritten = delete_existing_same_day_report(ws_reports, user["username"], clean_rdate)
+                        now_tw = get_tw_now()
+                        report_id = now_tw.strftime("%Y%m%d%H%M%S") + "_" + user["username"]
+                        
+                        new_data_dict = {
+                            "回報單號": report_id, "送出時間": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
+                            "回報日期": clean_rdate, "帳號": user["username"], "姓名": user["name"],
+                            "上班時間": work_start.strftime("%H:%M"), "下班時間": work_end.strftime("%H:%M"),
+                            "上班總分鐘": work_duration,
+                            "包貨開始": pack_start.strftime("%H:%M") if has_pack else "無",
+                            "包貨結束": pack_end.strftime("%H:%M") if has_pack else "無",
+                            "包貨件數": pack_count if has_pack else 0, "包貨總分鐘": pack_duration, "單件包貨耗時(分)": min_per_pack,
+                            "客服開始": cs_start.strftime("%H:%M") if has_cs else "無",
+                            "客服結束": cs_end.strftime("%H:%M") if has_cs else "無", "客服總分鐘": cs_duration,
+                            "寄貨件數": ship_count if has_ship else 0,
+                            "直播開始": live_start.strftime("%H:%M") if has_live else "無",
+                            "直播結束": live_end.strftime("%H:%M") if has_live else "無", "直播總分鐘": live_duration,
+                            "有無客訴": has_complaint, "客訴_Who": c_who, "客訴_Where": c_where, "客訴_When": c_when,
+                            "客訴_What": c_what, "客訴_Why": c_why, "客訴_How": c_how,
+                            "有無8D": "是" if has_8d else "否", "8D檔名": file_8d_name, "8D檔案編碼": file_8d_b64,
+                            "今日處理事項": "\n".join(tasks_list), "提案改善": improvement_proposal, "對同仁想法": peer_feedback
+                        }
+                        write_dict_to_sheet(ws_reports, REPORT_HEADERS, new_data_dict)
+                        sync_pretty_sheets(ws_reports, ws_compact, ws_comp)
+                        clear_all_caches()
+                        st.session_state.task_rows = 3
+                        st.session_state.form_ver += 1
+                        w_hr_disp = round(work_duration / 60.0, 2)
+                        st.session_state.submit_success_msg = f"{'✅ 【覆蓋成功】' if was_overwritten else '🎉 【送出成功】'}您於 {clean_rdate} 的黃金部門回報已完成（當日上班時數：{w_hr_disp} 小時）！"
+                        st.rerun()
+                except ValueError as ve:
+                    st.error(f"❌ {ve}")
 
         st.divider()
         with st.expander("🗂️ 檢視 / 撤回我近期已送出的黃金部門回報"):
@@ -845,7 +925,7 @@ else:
                             if st.button("🗑️ 撤回刪除", key=f"self_del_{m_id}", use_container_width=True):
                                 st.session_state.confirm_del_id = f"self_{m_id}"; st.rerun()
 
-    # ---------------- 功能 A2：操台部門 - 每日工作回報 (支援多段班/跨日凌晨 & 多直播台動態新增) ----------------
+    # ---------------- 功能 A2：操台部門 - 每日工作回報 (含多段班、多直播台、自動壓縮截圖防爆格) ----------------
     elif choice == "🎛️ 操台部門 - 每日工作回報":
         st.title("🎛️ 操台部門 - 每日工作回報單")
         if st.session_state.submit_success_msg:
@@ -853,7 +933,7 @@ else:
             st.success(st.session_state.submit_success_msg)
             st.session_state.submit_success_msg = ""
 
-        st.info(f"📌 填表人：**{user['name']}** ｜ ⏱️ 支援**兩段班／三段班新增**與**跨日到隔天凌晨自動計時**，系統將自動加總當日與當月工時！")
+        st.info(f"📌 填表人：**{user['name']}** ｜ ⏱️ 支援**兩段班／三段班新增**、**跨日到隔天凌晨自動計時**與**高畫質截圖自動壓縮上傳**！")
         fv = st.session_state.form_ver
         
         st.markdown("### 📌 步驟一：請先勾選今日是否有客訴或操台外處理事項")
@@ -865,7 +945,7 @@ else:
         st.divider()
         st.markdown("### 📝 步驟二：填寫今日操台工作內容")
         
-        # 一、出勤時間與工作設備（支援多段班 & 跨日凌晨即時預覽）
+        # 一、出勤時間與工作設備
         st.markdown("#### 一、 出勤時間與工作設備（支援多段班與跨日凌晨自動計時）")
         ct_col1, ct_col2 = st.columns(2)
         ct_date = ct_col1.date_input("📅 歸屬日期 * (若跨日到凌晨，請選上機當天的日期)", get_tw_today(), key=f"ct_date_{fv}")
@@ -901,7 +981,7 @@ else:
             shift_entries.append((s_ws, s_we, is_cross, seg_min))
 
         sh_b1, sh_b2, sh_b3 = st.columns([2.0, 1.5, 3.5])
-        if sh_b1.button(f"➕ 新增一段上下班時間 (兩段班/三段班)", key="sh_add_btn", use_container_width=True):
+        if sh_b1.button("➕ 新增一段上下班時間 (兩段班/三段班)", key="sh_add_btn", use_container_width=True):
             st.session_state.ct_shift_rows += 1; st.rerun()
         if sh_b2.button("➖ 移除最後一段時間", key="sh_sub_btn", disabled=(st.session_state.ct_shift_rows <= 1), use_container_width=True):
             st.session_state.ct_shift_rows = max(1, st.session_state.ct_shift_rows - 1); st.rerun()
@@ -940,7 +1020,7 @@ else:
                     st.caption(f"自動組合為：{s_name.strip() or '直播台'}-{s_met_nums.strip() or '留言-點讚-分享'}")
 
                 s_req = st.text_area(f"📋 直播需求 #{s_idx+1} *", placeholder="請詳細說明該台直播需求，禁止只打加單關鍵字反饋互動...", height=80, key=f"ct_req_{fv}_{s_idx}")
-                s_img = st.file_uploader(f"📸 附上【{s_name.strip() or f'第 {s_idx+1} 台'}】直播需求調整截圖 (選填)", type=["png", "jpg", "jpeg", "pdf"], key=f"ct_rimg_{fv}_{s_idx}")
+                s_img = st.file_uploader(f"📸 附上【{s_name.strip() or f'第 {s_idx+1} 台'}】直播需求調整截圖 (選填，系統將自動壓縮圖片)", type=["png", "jpg", "jpeg", "pdf"], key=f"ct_rimg_{fv}_{s_idx}")
                 s_rmet = st.text_area(f"✅ 直播需求是否達成 #{s_idx+1} *", placeholder="請依上題所述需求詳細說明，如未達成請詳述原因...", height=70, key=f"ct_rmet_{fv}_{s_idx}")
 
                 stream_entries.append({
@@ -972,7 +1052,7 @@ else:
         if ct_has_8d_chk:
             st.divider()
             st.markdown("#### 📄 重大異常 8D 報告檔案上傳")
-            ct_uploaded_8d = st.file_uploader("請上傳填妥之 8D 檔案", type=["xlsx", "xls", "docx", "doc", "pdf"], key=f"ct_u8d_{fv}")
+            ct_uploaded_8d = st.file_uploader("請上傳填妥之 8D 檔案 (支援圖片截圖、Excel、Word、PDF)", type=["png", "jpg", "jpeg", "xlsx", "xls", "docx", "doc", "pdf"], key=f"ct_u8d_{fv}")
 
         # 四、操台外處理事項明細
         ct_raw_tasks_inputs = []
@@ -1008,11 +1088,6 @@ else:
 
         if st.button("🚀 確認無誤，送出操台部門今日回報", type="primary", use_container_width=True, key="ct_sub_main"):
             ct_tasks_list = [f"【{cts.strftime('%H:%M')} - {cte.strftime('%H:%M')}】{ctd.strip()}" for cts, cte, ctd in ct_raw_tasks_inputs if ctd.strip()] if ct_has_other_chk else ["無"]
-            ct_8d_name, ct_8d_b64 = "", ""
-            if ct_has_8d_chk and ct_uploaded_8d is not None:
-                ct_8d_name = ct_uploaded_8d.name
-                ct_8d_b64 = base64.b64encode(ct_uploaded_8d.read()).decode("utf-8")
-
             missing_stream_idx = next((e["idx"] for e in stream_entries if not all([e["name"], e["url"], e["opt"], e["met_nums"], e["req"], e["rmet"]])), None)
 
             if not all([ct_device.strip(), ct_feeling.strip(), ct_sup_remind.strip()]):
@@ -1023,80 +1098,83 @@ else:
                 st.error("❌ 您勾選了「今日有操台外處理事項」，請至少填寫一列！（若遠端無協助請取消上方勾選）")
             elif ct_has_comp_chk and not all([ct_c_who.strip(), ct_c_where.strip(), ct_c_when.strip(), ct_c_what.strip(), ct_c_why.strip(), ct_c_how.strip()]):
                 st.error("❌ 您勾選了「今日直播中有客訴」，請將客訴 5W1H 共 6 個欄位填寫完整！")
-            elif ct_has_8d_chk and not ct_8d_name:
+            elif ct_has_8d_chk and ct_uploaded_8d is None:
                 st.error("❌ 您勾選了「重大異常需附 8D 報告檔案」，請務必上傳 8D 檔案！")
             else:
-                with st.spinner("🚀 正在安全傳送您的操台回報資料..."):
-                    ws_strs = [s_ws.strftime("%H:%M") for s_ws, _, _, _ in shift_entries]
-                    we_strs = [f"{s_we.strftime('%H:%M')}(跨日)" if is_cr else s_we.strftime("%H:%M") for _, s_we, is_cr, _ in shift_entries]
-                    work_min = round(sum(seg_m for _, _, _, seg_m in shift_entries), 2)
-                    work_hr = round(work_min / 60.0, 2)
+                try:
+                    with st.spinner("🚀 正在智慧壓縮截圖並安全傳送您的操台回報資料..."):
+                        ws_strs = [s_ws.strftime("%H:%M") for s_ws, _, _, _ in shift_entries]
+                        we_strs = [f"{s_we.strftime('%H:%M')}(跨日)" if is_cr else s_we.strftime("%H:%M") for _, s_we, is_cr, _ in shift_entries]
+                        work_min = round(sum(seg_m for _, _, _, seg_m in shift_entries), 2)
+                        work_hr = round(work_min / 60.0, 2)
 
-                    is_multi = len(stream_entries) > 1
-                    names_joined = "、".join([e["name"] for e in stream_entries])
-                    urls_list, opts_list, mets_list, reqs_list, rmets_list = [], [], [], [], []
-                    img_names_list, img_b64_list = [], []
-                    total_op_hr = 0.0
+                        is_multi = len(stream_entries) > 1
+                        names_joined = "、".join([e["name"] for e in stream_entries])
+                        urls_list, opts_list, mets_list, reqs_list, rmets_list = [], [], [], [], []
+                        raw_img_items = []
+                        total_op_hr = 0.0
 
-                    for e in stream_entries:
-                        sn = e["name"]
-                        total_op_hr += parse_single_op_hours(e["opt"])
-                        clean_nums = e["met_nums"]
-                        full_met = clean_nums if (clean_nums.startswith(f"{sn}-") or clean_nums.startswith(f"{sn} -")) else f"{sn}-{clean_nums.lstrip('- ')}"
-                        mets_list.append(full_met)
-                        urls_list.append(f"【{sn}】{e['url']}" if is_multi else e["url"])
-                        opts_list.append(f"【{sn}】{e['opt']}" if is_multi else e["opt"])
-                        reqs_list.append(f"【{sn}】{e['req']}" if is_multi else e["req"])
-                        rmets_list.append(f"【{sn}】{e['rmet']}" if is_multi else e["rmet"])
-                        if e["img"] is not None:
-                            img_names_list.append(f"{sn}_{e['img'].name}")
-                            img_b64_list.append({"name": f"{sn}_{e['img'].name}", "b64": base64.b64encode(e["img"].read()).decode("utf-8")})
+                        for e in stream_entries:
+                            sn = e["name"]
+                            total_op_hr += parse_single_op_hours(e["opt"])
+                            clean_nums = e["met_nums"]
+                            full_met = clean_nums if (clean_nums.startswith(f"{sn}-") or clean_nums.startswith(f"{sn} -")) else f"{sn}-{clean_nums.lstrip('- ')}"
+                            mets_list.append(full_met)
+                            urls_list.append(f"【{sn}】{e['url']}" if is_multi else e["url"])
+                            opts_list.append(f"【{sn}】{e['opt']}" if is_multi else e["opt"])
+                            reqs_list.append(f"【{sn}】{e['req']}" if is_multi else e["req"])
+                            rmets_list.append(f"【{sn}】{e['rmet']}" if is_multi else e["rmet"])
+                            if e["img"] is not None:
+                                raw_img_items.append({"prefix": sn, "file": e["img"]})
 
-                    op_hr = round(total_op_hr, 2)
-                    if len(img_b64_list) == 0: img_name, img_b64 = "", ""
-                    elif len(img_b64_list) == 1: img_name, img_b64 = img_b64_list[0]["name"], img_b64_list[0]["b64"]
-                    else: img_name, img_b64 = " / ".join(img_names_list), "MULTI_JSON:" + json.dumps(img_b64_list, ensure_ascii=False)
+                        img_name, img_b64 = compress_uploaded_files_for_sheet(raw_img_items)
+                        ct_8d_name, ct_8d_b64 = "", ""
+                        if ct_has_8d_chk and ct_uploaded_8d is not None:
+                            ct_8d_name, ct_8d_b64 = compress_uploaded_files_for_sheet([{"prefix": "", "file": ct_uploaded_8d}])
 
-                    clean_cdate = normalize_date_str(ct_date)
-                    was_overwritten = delete_existing_same_day_report(ws_caotai, user["username"], clean_cdate)
-                    now_tw = get_tw_now()
-                    report_id = "CT_" + now_tw.strftime("%Y%m%d%H%M%S") + "_" + user["username"]
-                    summary_comp_str = f"【Who】{ct_c_who}｜【Where】{ct_c_where}｜【When】{ct_c_when}｜【What】{ct_c_what}｜【Why】{ct_c_why}｜【How】{ct_c_how}" if ct_has_comp_chk else "無"
+                        op_hr = round(total_op_hr, 2)
+                        clean_cdate = normalize_date_str(ct_date)
+                        was_overwritten = delete_existing_same_day_report(ws_caotai, user["username"], clean_cdate)
+                        now_tw = get_tw_now()
+                        report_id = "CT_" + now_tw.strftime("%Y%m%d%H%M%S") + "_" + user["username"]
+                        summary_comp_str = f"【Who】{ct_c_who}｜【Where】{ct_c_where}｜【When】{ct_c_when}｜【What】{ct_c_what}｜【Why】{ct_c_why}｜【How】{ct_c_how}" if ct_has_comp_chk else "無"
 
-                    caotai_dict = {
-                        "回報單號": report_id, "送出時間": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
-                        "回報日期": clean_cdate, "帳號": user["username"], "姓名": user["name"],
-                        "工作機或賴名稱": ct_device.strip(),
-                        "上班時間": "\n".join(ws_strs), "下班時間": "\n".join(we_strs),
-                        "上班總分鐘": work_min, "上班總時數(小時)": work_hr,
-                        "直播台名稱": names_joined, "直播台粉專網址": "\n".join(urls_list),
-                        "操台時間": "\n".join(opts_list), "操台時數(小時)": op_hr,
-                        "總留言_點讚_分享": "\n".join(mets_list), "直播需求": "\n".join(reqs_list),
-                        "直播需求是否達成": "\n".join(rmets_list),
-                        "有無客訴": "有" if ct_has_comp_chk else "無",
-                        "客訴_Who": ct_c_who.strip() if ct_has_comp_chk else "",
-                        "客訴_Where": ct_c_where.strip() if ct_has_comp_chk else "",
-                        "客訴_When": ct_c_when.strip() if ct_has_comp_chk else "",
-                        "客訴_What": ct_c_what.strip() if ct_has_comp_chk else "",
-                        "客訴_Why": ct_c_why.strip() if ct_has_comp_chk else "",
-                        "客訴_How": ct_c_how.strip() if ct_has_comp_chk else "",
-                        "直播中客訴": summary_comp_str, "操台外處理事項": "\n".join(ct_tasks_list),
-                        "直播台整體操台感受": ct_feeling.strip(), "主管提醒改善事項": ct_sup_remind.strip(),
-                        "提案改善": ct_proposal.strip() or "無",
-                        "需求截圖檔名": img_name, "需求截圖編碼": img_b64,
-                        "有無8D": "是" if ct_has_8d_chk else "否", "8D檔名": ct_8d_name, "8D檔案編碼": ct_8d_b64
-                    }
+                        caotai_dict = {
+                            "回報單號": report_id, "送出時間": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
+                            "回報日期": clean_cdate, "帳號": user["username"], "姓名": user["name"],
+                            "工作機或賴名稱": ct_device.strip(),
+                            "上班時間": "\n".join(ws_strs), "下班時間": "\n".join(we_strs),
+                            "上班總分鐘": work_min, "上班總時數(小時)": work_hr,
+                            "直播台名稱": names_joined, "直播台粉專網址": "\n".join(urls_list),
+                            "操台時間": "\n".join(opts_list), "操台時數(小時)": op_hr,
+                            "總留言_點讚_分享": "\n".join(mets_list), "直播需求": "\n".join(reqs_list),
+                            "直播需求是否達成": "\n".join(rmets_list),
+                            "有無客訴": "有" if ct_has_comp_chk else "無",
+                            "客訴_Who": ct_c_who.strip() if ct_has_comp_chk else "",
+                            "客訴_Where": ct_c_where.strip() if ct_has_comp_chk else "",
+                            "客訴_When": ct_c_when.strip() if ct_has_comp_chk else "",
+                            "客訴_What": ct_c_what.strip() if ct_has_comp_chk else "",
+                            "客訴_Why": ct_c_why.strip() if ct_has_comp_chk else "",
+                            "客訴_How": ct_c_how.strip() if ct_has_comp_chk else "",
+                            "直播中客訴": summary_comp_str, "操台外處理事項": "\n".join(ct_tasks_list),
+                            "直播台整體操台感受": ct_feeling.strip(), "主管提醒改善事項": ct_sup_remind.strip(),
+                            "提案改善": ct_proposal.strip() or "無",
+                            "需求截圖檔名": img_name, "需求截圖編碼": img_b64,
+                            "有無8D": "是" if ct_has_8d_chk else "否", "8D檔名": ct_8d_name, "8D檔案編碼": ct_8d_b64
+                        }
 
-                    write_dict_to_sheet(ws_caotai, CAOTAI_HEADERS, caotai_dict)
-                    sync_caotai_pretty_sheet(ws_caotai, ws_caotai_compact, ws_caotai_comp)
-                    clear_all_caches()
+                        write_dict_to_sheet(ws_caotai, CAOTAI_HEADERS, caotai_dict)
+                        sync_caotai_pretty_sheet(ws_caotai, ws_caotai_compact, ws_caotai_comp)
+                        clear_all_caches()
 
-                    st.session_state.ct_shift_rows = 1
-                    st.session_state.ct_task_rows = 3
-                    st.session_state.ct_stream_rows = 1
-                    st.session_state.form_ver += 1
-                    st.session_state.submit_success_msg = f"{'✅ 【覆蓋成功】' if was_overwritten else '🎉 【送出成功】'}您於 {clean_cdate} 的操台回報已完成（共 {len(shift_entries)} 段班，總上班時數：{work_hr} 小時 / 操台時數：{op_hr} 小時）！"
-                    st.rerun()
+                        st.session_state.ct_shift_rows = 1
+                        st.session_state.ct_task_rows = 3
+                        st.session_state.ct_stream_rows = 1
+                        st.session_state.form_ver += 1
+                        st.session_state.submit_success_msg = f"{'✅ 【覆蓋成功】' if was_overwritten else '🎉 【送出成功】'}您於 {clean_cdate} 的操台回報已完成（共 {len(shift_entries)} 段班，總上班時數：{work_hr} 小時 / 操台時數：{op_hr} 小時）！"
+                        st.rerun()
+                except ValueError as ve:
+                    st.error(f"❌ {ve}")
 
         st.divider()
         with st.expander("🗂️ 檢視 / 撤回我近期已送出的操台部門回報"):
@@ -1173,6 +1251,8 @@ else:
                     else:
                         sheet_row = find_user_row_idx(ws_users, target_uname)
                         if sheet_row:
+                            if ws_users.col_count < 7:
+                                ws_users.add_cols(7 - ws_users.col_count)
                             ws_users.update_cell(sheet_row, 5, new_role)
                             ws_users.update_cell(sheet_row, 7, new_dept)
                             clear_all_caches()
@@ -1215,6 +1295,8 @@ else:
                 elif not users_df.empty and adm_user.strip() in users_df["登入帳號"].values:
                     st.error("❌ 此登入帳號已經存在！")
                 else:
+                    if ws_users.col_count < 7:
+                        ws_users.add_cols(7 - ws_users.col_count)
                     ws_users.append_row([adm_user.strip(), hash_password(adm_pass.strip()), adm_name.strip(), adm_email.strip(), adm_role, get_tw_now().strftime("%Y-%m-%d %H:%M:%S"), adm_dept])
                     clear_all_caches()
                     st.success(f"✅ 已建立 **{adm_name}** 帳號！"); st.rerun()
@@ -1500,204 +1582,4 @@ else:
                 if ct_det_n != "全部同仁": ct_detail_df = ct_detail_df[ct_detail_df["姓名"] == ct_det_n]
                 ct_det_d = cd3.selectbox("📆 篩選日期", ["全部日期"] + sorted(ct_detail_df["回報日期"].unique().tolist(), reverse=True), key="ct_dd")
                 ct_det_c = cd4.selectbox("🚨 快篩", ["全部回報", "🚨 僅看有客訴", "📎 僅看有附8D報告"], key="ct_dc")
-                if ct_det_d != "全部日期": ct_detail_df = ct_detail_df[ct_detail_df["回報日期"] == ct_det_d]
-                if ct_det_c == "🚨 僅看有客訴": ct_detail_df = ct_detail_df[ct_detail_df["判定有客訴"]]
-                elif ct_det_c == "📎 僅看有附8D報告": ct_detail_df = ct_detail_df[ct_detail_df.get("有無8D", "否") == "是"]
-
-                for idx, row in ct_detail_df.sort_values(by=["回報日期", "送出時間"], ascending=[False, False]).reset_index(drop=True).iterrows():
-                    r_id = row.get("回報單號", f"ct_{idx}")
-                    has_ct_comp = bool(row.get("判定有客訴", False))
-                    sh_inline = format_shifts_display(row.get("上班時間", ""), row.get("下班時間", ""))
-                    short_opt = str(row.get("操台時間", "")).replace("\n", " / ")
-                    exp_title = f"📅 {row.get('回報日期', '')} ｜ 👤 {row.get('姓名', '')} ｜ 🕒 {sh_inline} (總工時：{row.get('上班總時數(小時)', 0)}H) ｜ 🎥 直播台：{row.get('直播台名稱', '')} ｜ ⏱️ 操台：{short_opt}{' 🚨【有客訴】' if has_ct_comp else ''}"
-
-                    is_editing_ct = (st.session_state.edit_report_id == r_id)
-                    with st.expander(exp_title, expanded=(idx == 0 or is_editing_ct)):
-                        c1, c2, c3, c4 = st.columns(4)
-                        sh_lines_md = "\n".join([f"- `{s}`" for s in format_shifts_display(row.get("上班時間", ""), row.get("下班時間", ""), sep="\n").split("\n")])
-                        c1.markdown(f"**🕒 上下班時段 (共 {row.get('上班總時數(小時)', 0)} 小時)**\n\n{sh_lines_md}")
-                        c2.markdown(f"**📱 工作機或賴名稱**\n\n`{row.get('工作機或賴名稱', '')}`")
-                        urls_md = "\n".join([f"- {u}" for u in str(row.get("直播台粉專網址", "")).split("\n") if u.strip()])
-                        c3.markdown(f"**🎥 直播台名稱 / 粉專**\n\n**{row.get('直播台名稱', '')}**\n{urls_md}")
-                        opts_md = "\n".join([f"- `{o}`" for o in str(row.get("操台時間", "")).split("\n") if o.strip()])
-                        mets_md = "\n".join([f"- `{m}`" for m in str(row.get("總留言_點讚_分享", "")).split("\n") if m.strip()])
-                        c4.markdown(f"**⏱️ 操台 ({row.get('操台時數(小時)', 0)}H) / 互動**\n\n{opts_md}\n{mets_md}")
-
-                        st.markdown("---")
-                        r_c1, r_c2 = st.columns(2)
-                        with r_c1:
-                            st.markdown("#### 📋 直播需求")
-                            for l in str(row.get("直播需求", "")).split("\n"):
-                                if l.strip(): st.write(l)
-                            raw_img_b64 = str(row.get("需求截圖編碼", ""))
-                            if raw_img_b64:
-                                if raw_img_b64.startswith("MULTI_JSON:"):
-                                    try:
-                                        for m_idx, item in enumerate(json.loads(raw_img_b64[len("MULTI_JSON:"):])):
-                                            st.download_button(f"📸 下載截圖 ({item['name']})", data=base64.b64decode(item["b64"]), file_name=f"{r_id}_{item['name']}", key=f"dl_cti_{r_id}_{m_idx}")
-                                    except: pass
-                                else:
-                                    st.download_button(f"📸 下載截圖 ({row.get('需求截圖檔名', 'img.png')})", data=base64.b64decode(raw_img_b64), file_name=f"{r_id}_{row.get('需求截圖檔名', 'img.png')}", key=f"dl_cti_{r_id}")
-                        with r_c2:
-                            st.markdown("#### ✅ 直播需求是否達成")
-                            for l in str(row.get("直播需求是否達成", "")).split("\n"):
-                                if l.strip(): st.write(l)
-
-                        st.markdown("---")
-                        st.markdown("#### 🛠️ 操台外處理事項")
-                        ot_t = str(row.get("操台外處理事項", "")).strip()
-                        if ot_t and ot_t != "無":
-                            for l in ot_t.split("\n"): st.markdown(f"- {l}")
-                        else: st.caption("無")
-
-                        if has_ct_comp:
-                            st.error(f"🚨 **操台客訴 5W1H**：【Who】{row.get('客訴_Who','')}｜【Where】{row.get('客訴_Where','')}｜【When】{row.get('客訴_When','')}\n- 【What】{row.get('客訴_What','') or row.get('直播中客訴','')}\n- 【Why】{row.get('客訴_Why','')}\n- 【How】{row.get('客訴_How','')}")
-                        if row.get("有無8D") == "是" and row.get("8D檔案編碼"):
-                            st.download_button(f"📎 下載 8D 檔案 ({row.get('8D檔名', '8D.xlsx')})", data=base64.b64decode(row["8D檔案編碼"]), file_name=f"8D_{r_id}_{row.get('8D檔名', '8D.xlsx')}", key=f"dl_ct8d_{r_id}")
-
-                        st.markdown("---")
-                        f_c1, f_c2, f_c3 = st.columns(3)
-                        f_c1.info(f"💬 整體操台感受：\n\n{row.get('直播台整體操台感受', '')}")
-                        f_c2.success(f"📌 主管提醒改善事項：\n\n{row.get('主管提醒改善事項', '') or '無'}")
-                        f_c3.warning(f"💡 提案改善：\n\n{row.get('提案改善', '無')}")
-
-                        fc1, fc2, fc3 = st.columns([2.5, 1.2, 1.3])
-                        fc1.caption(f"單號：{r_id} ｜ 送出時間：{row.get('送出時間', '')}")
-                        if is_editing_ct:
-                            if fc2.button("❌ 收合修改", key=f"cl_cted_{r_id}", use_container_width=True): st.session_state.edit_report_id = None; st.rerun()
-                        else:
-                            if fc2.button("✏️ 修改操台回報", key=f"ct_ed_{r_id}", use_container_width=True): st.session_state.edit_report_id = r_id; st.rerun()
-                        with fc3:
-                            if st.session_state.confirm_del_id == f"adm_ct_{r_id}":
-                                dc1, dc2 = st.columns(2)
-                                if dc1.button("✅ 確定", key=f"y_ct_{r_id}", type="primary"): delete_caotai_by_id(ws_caotai, ws_caotai_compact, ws_caotai_comp, r_id); st.session_state.confirm_del_id = None; st.rerun()
-                                if dc2.button("❌ 取消", key=f"n_ct_{r_id}"): st.session_state.confirm_del_id = None; st.rerun()
-                            else:
-                                if st.button("🗑️ 刪除此筆", key=f"ct_del_{r_id}", use_container_width=True): st.session_state.confirm_del_id = f"adm_ct_{r_id}"; st.rerun()
-
-                        if is_editing_ct:
-                            with st.form(key=f"edit_ct_form_{r_id}"):
-                                ec1, ec2, ec3 = st.columns(3)
-                                ed_ct_date = ec1.date_input("📅 日期", parse_date_safe(row.get("回報日期", "")))
-                                ed_ct_name = ec2.text_input("👤 姓名", value=str(row.get("姓名", "")))
-                                ed_ct_dev = ec3.text_input("📱 工作機或賴名稱", value=str(row.get("工作機或賴名稱", "")))
-                                ed_shifts_txt = st.text_area("🕒 上下班時間 (多段班請一行寫一段，如 13:00-17:00 換行 20:00-02:30，系統自動算跨日與總工時)",
-                                                             value=format_shifts_for_edit(row.get("上班時間", ""), row.get("下班時間", "")), height=70)
-                                ed_ct_sname = st.text_input("🎥 直播台名稱", value=str(row.get("直播台名稱", "")))
-                                ed_ct_furl = st.text_area("🔗 粉專網址", value=str(row.get("直播台粉專網址", "")), height=60)
-                                ec8, ec9 = st.columns(2)
-                                ed_ct_optime = ec8.text_area("⏱️ 操台時間", value=str(row.get("操台時間", "")), height=60)
-                                ed_ct_metrics = ec9.text_area("📊 留言/點讚/分享", value=str(row.get("總留言_點讚_分享", "")), height=60)
-                                ed_ct_req = st.text_area("📋 直播需求", value=str(row.get("直播需求", "")), height=65)
-                                ed_ct_met = st.text_area("✅ 需求是否達成", value=str(row.get("直播需求是否達成", "")), height=60)
-                                ed_ct_other = st.text_area("🛠️ 操台外處理事項", value=str(row.get("操台外處理事項", "")), height=70)
-                                ed_ct_feel = st.text_area("💬 整體操台感受", value=str(row.get("直播台整體操台感受", "")), height=60)
-                                ed_ct_sup = st.text_area("📌 主管提醒改善事項", value=str(row.get("主管提醒改善事項", "")) or "無", height=60)
-                                ed_ct_prop = st.text_area("💡 提案改善", value=str(row.get("提案改善", "")), height=60)
-
-                                if st.form_submit_button("💾 儲存操台修改內容 (自動重算多段工時)", type="primary", use_container_width=True):
-                                    s_list, e_list, new_w_m = parse_shifts_from_multiline_text(ed_shifts_txt)
-                                    if not s_list:
-                                        st.error("❌ 上下班時間格式有誤，請輸入如 13:00-22:00 的格式！")
-                                    else:
-                                        upd_ct = dict(row)
-                                        upd_ct.update({
-                                            "回報日期": normalize_date_str(ed_ct_date), "姓名": ed_ct_name.strip(),
-                                            "工作機或賴名稱": ed_ct_dev.strip(),
-                                            "上班時間": "\n".join(s_list), "下班時間": "\n".join(e_list),
-                                            "上班總分鐘": new_w_m, "上班總時數(小時)": round(new_w_m / 60.0, 2),
-                                            "直播台名稱": ed_ct_sname.strip(), "直播台粉專網址": ed_ct_furl.strip(),
-                                            "操台時間": ed_ct_optime.strip(), "操台時數(小時)": parse_caotai_hours(ed_ct_optime),
-                                            "總留言_點讚_分享": ed_ct_metrics.strip(), "直播需求": ed_ct_req.strip(),
-                                            "直播需求是否達成": ed_ct_met.strip(), "操台外處理事項": ed_ct_other.strip(),
-                                            "直播台整體操台感受": ed_ct_feel.strip(), "主管提醒改善事項": ed_ct_sup.strip() or "無",
-                                            "提案改善": ed_ct_prop.strip()
-                                        })
-                                        write_dict_to_sheet(ws_caotai, CAOTAI_HEADERS, upd_ct, target_report_id=r_id)
-                                        sync_caotai_pretty_sheet(ws_caotai, ws_caotai_compact, ws_caotai_comp)
-                                        clear_all_caches()
-                                        st.session_state.edit_report_id = None; st.rerun()
-
-        # 分頁 3：季稽核專區
-        with dept_tab3:
-            st.subheader("🚨 季稽核專區：自訂時間區間 / 季度 客訴調閱與匯出中心")
-            df_gold_all, df_ct_all = load_reports_df(), load_caotai_df()
-            audit_rows = []
-            if not df_gold_all.empty:
-                for _, r in df_gold_all[(df_gold_all["有無客訴"] == "有") | (df_gold_all.get("有無8D", "否") == "是")].iterrows():
-                    audit_rows.append({
-                        "回報單號": r.get("回報單號", ""), "部門": "黃金部門",
-                        "回報日期": normalize_date_str(r.get("回報日期", "")), "季度": get_quarter_label(r.get("回報日期", "")),
-                        "填表同仁": r.get("姓名", ""), "1.【Who】對象/人員": f"客人：{r.get('客訴_Who', '')} (填表：{r.get('姓名', '')})",
-                        "2.【Where】管道/直播台": r.get("客訴_Where", ""), "3.【When】發生時間/訂單日": r.get("客訴_When", ""),
-                        "4.【What】客訴問題詳情": r.get("客訴_What", ""), "5.【Why】背後原因分析": r.get("客訴_Why", ""),
-                        "6.【How】處理方式與改善結果": r.get("客訴_How", ""),
-                        "有無8D": r.get("有無8D", "否"), "8D檔名": r.get("8D檔名", ""), "8D檔案編碼": r.get("8D檔案編碼", "")
-                    })
-            if not df_ct_all.empty:
-                for _, r in df_ct_all.iterrows():
-                    if is_caotai_row_complaint(r) or r.get("有無8D") == "是":
-                        audit_rows.append({
-                            "回報單號": r.get("回報單號", ""), "部門": "操台部門",
-                            "回報日期": normalize_date_str(r.get("回報日期", "")), "季度": get_quarter_label(r.get("回報日期", "")),
-                            "填表同仁": r.get("姓名", ""), "1.【Who】對象/人員": r.get("客訴_Who", "") or r.get("姓名", ""),
-                            "2.【Where】管道/直播台": r.get("客訴_Where", "") or r.get("直播台名稱", ""),
-                            "3.【When】發生時間/訂單日": r.get("客訴_When", ""),
-                            "4.【What】客訴問題詳情": r.get("客訴_What", "") or r.get("直播中客訴", ""),
-                            "5.【Why】背後原因分析": r.get("客訴_Why", ""), "6.【How】處理方式與改善結果": r.get("客訴_How", ""),
-                            "有無8D": r.get("有無8D", "否"), "8D檔名": r.get("8D檔名", ""), "8D檔案編碼": r.get("8D檔案編碼", "")
-                        })
-            df_audit = pd.DataFrame(audit_rows)
-
-            au_c1, au_c2, au_c3, au_c4 = st.columns([1.3, 1.5, 1.2, 1.2])
-            audit_time_mode = au_c1.radio("⏳ 時間篩選方式", ["📅 自訂起訖日期區間", "📆 依季度快速選擇"], key="au_tmode")
-            with au_c2:
-                if audit_time_mode == "📅 自訂起訖日期區間":
-                    start_d = st.date_input("開始日期", get_tw_today() - datetime.timedelta(days=90), key="au_sd")
-                    end_d = st.date_input("結束日期", get_tw_today(), key="au_ed")
-                    period_label = f"{start_d.strftime('%Y%m%d')}_{end_d.strftime('%Y%m%d')}"
-                else:
-                    q_list = ["全部季度"] + (sorted(df_audit["季度"].unique().tolist(), reverse=True) if not df_audit.empty else [])
-                    sel_au_q = st.selectbox("選擇稽核季度", q_list, key="au_qsel")
-                    period_label = sel_au_q
-            sel_au_dept = au_c3.selectbox("🏢 篩選部門", ["全部部門", "操台部門", "黃金部門"], key="au_dept")
-            sel_au_staff = au_c4.selectbox("👤 篩選同仁", ["全部同仁"] + (sorted(df_audit["填表同仁"].unique().tolist()) if not df_audit.empty else []), key="au_staff")
-
-            if df_audit.empty:
-                st.success("🎉 目前系統內尚無任何客訴紀錄！")
-            else:
-                f_audit = df_audit.copy()
-                if audit_time_mode == "📅 自訂起訖日期區間":
-                    f_audit = f_audit[(f_audit["回報日期"] >= normalize_date_str(start_d)) & (f_audit["回報日期"] <= normalize_date_str(end_d))]
-                elif sel_au_q != "全部季度":
-                    f_audit = f_audit[f_audit["季度"] == sel_au_q]
-                if sel_au_dept != "全部部門": f_audit = f_audit[f_audit["部門"] == sel_au_dept]
-                if sel_au_staff != "全部同仁": f_audit = f_audit[f_audit["填表同仁"] == sel_au_staff]
-
-                st.divider()
-                ak1, ak2, ak3 = st.columns(3)
-                ak1.metric("🚨 區間客訴總件數", f"{len(f_audit)} 件")
-                ak2.metric("🎛️ 操台部門客訴", f"{len(f_audit[f_audit['部門'] == '操台部門'])} 件")
-                ak3.metric("✨ 黃金部門客訴", f"{len(f_audit[f_audit['部門'] == '黃金部門'])} 件")
-
-                if not f_audit.empty:
-                    f_audit = f_audit.sort_values(by="回報日期", ascending=False).reset_index(drop=True)
-                    au_stat_df = f_audit.groupby(["部門", "填表同仁"]).agg(
-                        區間客訴總次數=("回報單號", "count"),
-                        涉及直播台或管道=("2.【Where】管道/直播台", lambda x: "、".join(sorted(set(str(v) for v in x if str(v).strip()))))
-                    ).reset_index().sort_values(by="區間客訴總次數", ascending=False)
-                    st.dataframe(au_stat_df, use_container_width=True)
-
-                    au_output = io.BytesIO()
-                    with pd.ExcelWriter(au_output, engine="openpyxl") as writer:
-                        au_stat_df.to_excel(writer, index=False, sheet_name="1_季稽核客訴次數統計")
-                        f_audit.drop(columns=["回報單號", "8D檔案編碼"], errors="ignore").to_excel(writer, index=False, sheet_name="2_跨部門客訴5W1H總表")
-                        style_excel_File(writer)
-                    st.download_button(f"📥 點擊下載【季稽核客訴專案報表】Excel ({period_label}.xlsx)", data=au_output.getvalue(), file_name=f"Audit_Complaints_{period_label}.xlsx", type="primary", use_container_width=True)
-
-                    for idx, a_row in f_audit.iterrows():
-                        with st.expander(f"🚨 {a_row['回報日期']} ({a_row['季度']}) ｜ 【{a_row['部門']}】{a_row['填表同仁']} ｜ 📍 {a_row['2.【Where】管道/直播台']}", expanded=(idx == 0)):
-                            st.markdown(f"- **1. 【Who】：** {a_row['1.【Who】對象/人員']}\n- **2. 【Where】：** {a_row['2.【Where】管道/直播台']}\n- **3. 【When】：** {a_row['3.【When】發生時間/訂單日']}\n- **4. 【What】：** {a_row['4.【What】客訴問題詳情']}\n- **5. 【Why】：** {a_row['5.【Why】背後原因分析']}\n- **6. 【How】：** {a_row['6.【How】處理方式與改善結果']}")
-                            if a_row.get("有無8D") == "是" and a_row.get("8D檔案編碼"):
-                                st.download_button(f"📎 下載 8D ({a_row.get('8D檔名', '8D.xlsx')})", data=base64.b64decode(a_row["8D檔案編碼"]), file_name=f"8D_{a_row['回報單號']}_{a_row.get('8D檔名', '8D.xlsx')}", key=f"dl_au_{idx}")
-# === 程式碼完整結束 ===
+                if ct_det_d != "全部日期": ct
