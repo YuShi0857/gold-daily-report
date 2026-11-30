@@ -107,7 +107,6 @@ EN_TO_ZH_MAP = {
 
 # ================= 1. 輔助、防空值安全轉換、圖片壓縮與智慧解析函數 =================
 def safe_float(val, default=0.0):
-    """安全轉浮點數：徹底防止空白字串或 NaN 造成 ValueError"""
     try:
         if val is None or str(val).strip() in ["", "無", "nan", "NaN", "None"]:
             return float(default)
@@ -119,7 +118,6 @@ def safe_float(val, default=0.0):
         return float(default)
 
 def safe_int(val, default=0):
-    """安全轉整數：徹底防止空白字串或 NaN 造成 ValueError"""
     return int(round(safe_float(val, default)))
 
 def hash_password(password):
@@ -291,7 +289,6 @@ def extract_legacy_extra_stats(text):
     )
 
 def resolve_extra_metrics_row(r):
-    """使用 safe_int / safe_float 安全讀取欄位，徹底避免空白儲存格產生 NaN 崩潰"""
     fc = safe_int(r.get("找照片數量", 0))
     fm = safe_float(r.get("找照片分鐘", 0))
     vc = safe_int(r.get("驗證照片數量", 0))
@@ -320,6 +317,15 @@ def resolve_extra_metrics_row(r):
         int(gc), float(gm), float(g_rate),
         bool(is_legacy_parsed)
     ])
+
+def calc_weighted_hourly_rate(sub_df, cnt_col, min_col):
+    """計算區間/當月真實加權平均時速（僅納入同時具備數量與分鐘數的有效紀錄：總數量 ÷ 總小時數）"""
+    valid = sub_df[(sub_df[cnt_col] > 0) & (sub_df[min_col] > 0)]
+    if valid.empty:
+        return 0.0
+    tot_c = float(valid[cnt_col].sum())
+    tot_m = float(valid[min_col].sum())
+    return round(tot_c / (tot_m / 60.0), 1) if tot_m > 0 else 0.0
 
 def format_shifts_display(ws_val, we_val, sep=" / "):
     l1 = [extract_hhmm(x) for x in str(ws_val).split("\n") if extract_hhmm(x)]
@@ -1772,7 +1778,7 @@ else:
                                         clear_all_caches()
                                         st.session_state.edit_report_id = None; st.rerun()
 
-        # ==================== 分頁 2：操台部門後台 (預設當月) ====================
+        # ==================== 分頁 2：操台部門後台 (預設當月 ＋ 最高表現與當月平均雙紀錄) ====================
         with dept_tab2:
             df_ct = load_caotai_df()
             if df_ct.empty:
@@ -1819,29 +1825,46 @@ else:
 
                 st.divider()
                 if not f_ct_df.empty:
-                    ct_summary_df = f_ct_df.groupby("姓名").agg(
-                        出勤天數=("回報單號", "count"),
-                        有操台天數=("有無操台_判定", lambda x: int((x == "有").sum())),
-                        無操台天數=("有無操台_判定", lambda x: int((x == "無").sum())),
-                        上班總時數_H=("上班總時數(小時)", lambda x: round(x.sum(), 2)),
-                        操台總時數_H=("操台時數(小時)", lambda x: round(x.sum(), 2)),
-                        總找照片_張=("找照片_張", "sum"),
-                        最高找照片_張每H=("找照片_時速", "max"),
-                        總驗證照_張=("驗證_張", "sum"),
-                        最高驗證照_張每H=("驗證_時速", "max"),
-                        總系統改名_隻=("改名_隻", "sum"),
-                        最高改名_隻每H=("改名_時速", "max"),
-                        總生成驗證照_張=("生圖_張", "sum"),
-                        最高生成驗證照_張每H=("生圖_時速", "max"),
-                        客訴次數=("判定有客訴", lambda x: int(x.sum()))
-                    ).reset_index()
+                    # 建立包含「最高表現」與「當月加權平均表現」的完整統計總表
+                    summary_records = []
+                    for st_n, grp in f_ct_df.groupby("姓名"):
+                        summary_records.append({
+                            "姓名": st_n,
+                            "出勤天數": len(grp),
+                            "有操台天數": int((grp["有無操台_判定"] == "有").sum()),
+                            "無操台天數": int((grp["有無操台_判定"] == "無").sum()),
+                            "上班總時數_H": round(grp["上班總時數(小時)"].sum(), 2),
+                            "操台總時數_H": round(grp["操台時數(小時)"].sum(), 2),
+                            "總找照片_張": int(grp["找照片_張"].sum()),
+                            "平均找照片_張每H": calc_weighted_hourly_rate(grp, "找照片_張", "找照片_分"),
+                            "最高找照片_張每H": float(grp["找照片_時速"].max()),
+                            "總驗證照_張": int(grp["驗證_張"].sum()),
+                            "平均驗證照_張每H": calc_weighted_hourly_rate(grp, "驗證_張", "驗證_分"),
+                            "最高驗證照_張每H": float(grp["驗證_時速"].max()),
+                            "總系統改名_隻": int(grp["改名_隻"].sum()),
+                            "平均改名_隻每H": calc_weighted_hourly_rate(grp, "改名_隻", "改名_分"),
+                            "最高改名_隻每H": float(grp["改名_時速"].max()),
+                            "總生成驗證照_張": int(grp["生圖_張"].sum()),
+                            "平均生成驗證照_張每H": calc_weighted_hourly_rate(grp, "生圖_張", "生圖_分"),
+                            "最高生成驗證照_張每H": float(grp["生圖_時速"].max()),
+                            "客訴次數": int(grp["判定有客訴"].sum())
+                        })
+                    ct_summary_df = pd.DataFrame(summary_records)
+
                     st.subheader(f"📈 操台部門 - 各同仁工時與 4 大專項效率總表 ({sel_ct_month} - {sel_ct_name})")
                     st.dataframe(ct_summary_df, use_container_width=True)
 
-                    # ==================== 🏆 個人最佳表現一鍵複製專區 ====================
+                    # ==================== 🏆 個人最佳表現 ＆ 當月平均表現 一鍵複製專區 ====================
                     st.divider()
-                    st.subheader("🏆 各同仁【找照片 ／ 驗證照片 ／ 系統改名 ／ 生成驗證照】最高效率紀錄（點擊右上角即可一鍵複製）")
-                    st.caption("💡 系統已自動整合新填寫數據與過去歷史回報文字換算每小時最高紀錄：")
+                    period_tag_label = f"當月({sel_ct_month})" if sel_ct_month != "全部月份" else "歷史總計"
+                    st.subheader(f"🏆 各同仁【找照片 ／ 驗證照片 ／ 系統改名 ／ 生成驗證照】最高 ＆ {period_tag_label}平均紀錄（點擊右上角即可一鍵複製）")
+                    
+                    copy_mode = st.radio(
+                        "📋 選擇複製排版模式：",
+                        [f"📋 合併顯示（同時列出最高表現 ＆ {period_tag_label}平均）", f"📊 分開顯示（獨立複製『最高表現』與『{period_tag_label}平均』）"],
+                        horizontal=True,
+                        key="ct_copy_fmt"
+                    )
 
                     def fmt_best_metric(sub_df, cnt_col, min_col, rate_col, unit_name):
                         v_df = sub_df[sub_df[rate_col] > 0]
@@ -1852,7 +1875,18 @@ else:
                             return f"累計 {safe_int(sub_df[cnt_col].sum())} {unit_name}（未標註分鐘數）"
                         return "尚無紀錄"
 
-                    best_lines = []
+                    def fmt_avg_metric(sub_df, cnt_col, min_col, unit_name):
+                        v_df = sub_df[(sub_df[cnt_col] > 0) & (sub_df[min_col] > 0)]
+                        if not v_df.empty:
+                            tot_c = safe_int(v_df[cnt_col].sum())
+                            tot_m = safe_int(v_df[min_col].sum())
+                            avg_r = round(tot_c / (tot_m / 60.0), 1) if tot_m > 0 else 0.0
+                            return f"每小時 {avg_r} {unit_name}（共 {tot_c}{unit_name}/{tot_m}分）"
+                        elif sub_df[cnt_col].sum() > 0:
+                            return f"累計 {safe_int(sub_df[cnt_col].sum())} {unit_name}（未標註分鐘數）"
+                        return "尚無紀錄"
+
+                    combined_lines, best_only_lines, avg_only_lines = [], [], []
                     staff_for_best = [sel_ct_name] if sel_ct_name != "全部同仁" else sorted(f_ct_df["姓名"].unique().tolist())
                     for st_n in staff_for_best:
                         sub_s = f_ct_df[f_ct_df["姓名"] == st_n]
@@ -1865,10 +1899,27 @@ else:
                             b_v = fmt_best_metric(sub_s, "驗證_張", "驗證_分", "驗證_時速", "張")
                             b_r = fmt_best_metric(sub_s, "改名_隻", "改名_分", "改名_時速", "隻")
                             b_g = fmt_best_metric(sub_s, "生圖_張", "生圖_分", "生圖_時速", "張")
-                            best_lines.append(f"【{st_n}】最高表現 👉 找照片：{b_f} ｜ 驗證照片：{b_v} ｜ 系統改名：{b_r} ｜ 生成驗證照：{b_g}")
 
-                    if best_lines:
-                        st.code("\n".join(best_lines), language="text")
+                            a_f = fmt_avg_metric(sub_s, "找照片_張", "找照片_分", "張")
+                            a_v = fmt_avg_metric(sub_s, "驗證_張", "驗證_分", "張")
+                            a_r = fmt_avg_metric(sub_s, "改名_隻", "改名_分", "隻")
+                            a_g = fmt_avg_metric(sub_s, "生圖_張", "生圖_分", "張")
+
+                            line_best = f"【{st_n}】最高表現 👉 找照片：{b_f} ｜ 驗證照片：{b_v} ｜ 系統改名：{b_r} ｜ 生成驗證照：{b_g}"
+                            line_avg  = f"【{st_n}】{period_tag_label}平均 📊 找照片：{a_f} ｜ 驗證照片：{a_v} ｜ 系統改名：{a_r} ｜ 生成驗證照：{a_g}"
+
+                            best_only_lines.append(line_best)
+                            avg_only_lines.append(line_avg)
+                            combined_lines.append(f"{line_best}\n{line_avg}")
+
+                    if combined_lines:
+                        if copy_mode.startswith("📋 合併顯示"):
+                            st.code("\n\n".join(combined_lines), language="text")
+                        else:
+                            st.markdown(f"##### 📊 {period_tag_label}平均表現（一鍵複製）")
+                            st.code("\n".join(avg_only_lines), language="text")
+                            st.markdown("##### 🏆 單次最高表現（一鍵複製）")
+                            st.code("\n".join(best_only_lines), language="text")
                     else:
                         st.info("目前篩選範圍內尚無找照片、驗證照片、系統改名或生成驗證照片的數量紀錄。")
 
