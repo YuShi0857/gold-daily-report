@@ -105,7 +105,23 @@ EN_TO_ZH_MAP = {
     "username_u": "登入帳號", "password_hash": "密碼雜湊", "email": "綁定信箱", "role": "系統權限", "created_at": "建立時間"
 }
 
-# ================= 1. 輔助、圖片壓縮、工時與舊資料 4 大作業智慧解析函數 =================
+# ================= 1. 輔助、防空值安全轉換、圖片壓縮與智慧解析函數 =================
+def safe_float(val, default=0.0):
+    """安全轉浮點數：徹底防止空白字串或 NaN 造成 ValueError"""
+    try:
+        if val is None or str(val).strip() in ["", "無", "nan", "NaN", "None"]:
+            return float(default)
+        v = pd.to_numeric(val, errors="coerce")
+        if pd.isna(v):
+            return float(default)
+        return float(v)
+    except:
+        return float(default)
+
+def safe_int(val, default=0):
+    """安全轉整數：徹底防止空白字串或 NaN 造成 ValueError"""
+    return int(round(safe_float(val, default)))
+
 def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
@@ -275,14 +291,15 @@ def extract_legacy_extra_stats(text):
     )
 
 def resolve_extra_metrics_row(r):
-    fc = pd.to_numeric(r.get("找照片數量", 0), errors="coerce") or 0
-    fm = pd.to_numeric(r.get("找照片分鐘", 0), errors="coerce") or 0
-    vc = pd.to_numeric(r.get("驗證照片數量", 0), errors="coerce") or 0
-    vm = pd.to_numeric(r.get("驗證照片分鐘", 0), errors="coerce") or 0
-    rc = pd.to_numeric(r.get("系統改名數量", 0), errors="coerce") or 0
-    rm = pd.to_numeric(r.get("系統改名分鐘", 0), errors="coerce") or 0
-    gc = pd.to_numeric(r.get("生成驗證照數量", 0), errors="coerce") or 0
-    gm = pd.to_numeric(r.get("生成驗證照分鐘", 0), errors="coerce") or 0
+    """使用 safe_int / safe_float 安全讀取欄位，徹底避免空白儲存格產生 NaN 崩潰"""
+    fc = safe_int(r.get("找照片數量", 0))
+    fm = safe_float(r.get("找照片分鐘", 0))
+    vc = safe_int(r.get("驗證照片數量", 0))
+    vm = safe_float(r.get("驗證照片分鐘", 0))
+    rc = safe_int(r.get("系統改名數量", 0))
+    rm = safe_float(r.get("系統改名分鐘", 0))
+    gc = safe_int(r.get("生成驗證照數量", 0))
+    gm = safe_float(r.get("生成驗證照分鐘", 0))
     is_legacy_parsed = False
 
     if fc == 0 and vc == 0 and rc == 0 and gc == 0:
@@ -297,11 +314,11 @@ def resolve_extra_metrics_row(r):
     g_rate = round(gc / (gm / 60.0), 1) if (gc > 0 and gm > 0) else 0.0
 
     return pd.Series([
-        int(fc), float(fm), f_rate,
-        int(vc), float(vm), v_rate,
-        int(rc), float(rm), r_rate,
-        int(gc), float(gm), g_rate,
-        is_legacy_parsed
+        int(fc), float(fm), float(f_rate),
+        int(vc), float(vm), float(v_rate),
+        int(rc), float(rm), float(r_rate),
+        int(gc), float(gm), float(g_rate),
+        bool(is_legacy_parsed)
     ])
 
 def format_shifts_display(ws_val, we_val, sep=" / "):
@@ -573,20 +590,20 @@ def sync_pretty_sheets(ws_reports, ws_compact, ws_comp, apply_style=False):
     if not df.empty:
         for _, r in df.sort_values(by=["回報日期", "送出時間"], ascending=[False, False]).iterrows():
             w_hr = round(calc_minutes_str(r.get("上班時間", "09:00"), r.get("下班時間", "18:00")) / 60.0, 2)
-            p_cnt = pd.to_numeric(r.get("包貨件數", 0), errors="coerce") or 0
-            p_dur = pd.to_numeric(r.get("包貨總分鐘", 0), errors="coerce") or 0
+            p_cnt = safe_int(r.get("包貨件數", 0))
+            p_dur = safe_float(r.get("包貨總分鐘", 0))
             if p_dur <= 0 and p_cnt > 0:
                 p_dur = calc_minutes_str(r.get("包貨開始", "無"), r.get("包貨結束", "無"))
             m_per_p = round(p_dur / p_cnt, 2) if p_cnt > 0 else 0
-            cs_min = pd.to_numeric(r.get("客服總分鐘", 0), errors="coerce") or calc_minutes_str(r.get("客服開始", "無"), r.get("客服結束", "無"))
-            lv_min = pd.to_numeric(r.get("直播總分鐘", 0), errors="coerce") or calc_minutes_str(r.get("直播開始", "無"), r.get("直播結束", "無"))
-            pack_str = f"{r.get('包貨開始','無')}~{r.get('包貨結束','無')}\n({int(p_cnt)}件 / {m_per_p}分)" if p_cnt > 0 else "無"
+            cs_min = safe_float(r.get("客服總分鐘", 0)) or calc_minutes_str(r.get("客服開始", "無"), r.get("客服結束", "無"))
+            lv_min = safe_float(r.get("直播總分鐘", 0)) or calc_minutes_str(r.get("直播開始", "無"), r.get("直播結束", "無"))
+            pack_str = f"{r.get('包貨開始','無')}~{r.get('包貨結束','無')}\n({p_cnt}件 / {m_per_p}分)" if p_cnt > 0 else "無"
             cs_str = f"{r.get('客服開始','無')}~{r.get('客服結束','無')}\n({round(cs_min/60, 1)}小時)" if cs_min > 0 else "無"
             lv_str = f"{r.get('直播開始','無')}~{r.get('直播結束','無')}\n({round(lv_min/60, 1)}小時)" if lv_min > 0 else "無"
             compact_rows.append([
                 str(r.get("回報日期", "")), str(r.get("姓名", "")),
                 f"{r.get('上班時間', '')} ~ {r.get('下班時間', '')}\n({w_hr}小時)",
-                pack_str, str(r.get("寄貨件數", 0)), cs_str, lv_str,
+                pack_str, str(safe_int(r.get("寄貨件數", 0))), cs_str, lv_str,
                 str(r.get("今日處理事項", ""))[:45000], str(r.get("提案改善", ""))[:45000] or "無",
                 str(r.get("對同仁想法", ""))[:45000] or "無", str(r.get("有無客訴", "無")), str(r.get("回報單號", ""))
             ])
@@ -1039,7 +1056,7 @@ else:
                 for _, mrow in my_df.iterrows():
                     m_id = mrow["回報單號"]
                     mc1, mc2 = st.columns([4, 2])
-                    mc1.markdown(f"**📅 日期：{mrow['回報日期']}** ｜ 上下班：`{mrow['上班時間']}~{mrow['下班時間']}` ｜ 包貨：{mrow['包貨件數']}件 / 寄貨：{mrow['寄貨件數']}件")
+                    mc1.markdown(f"**📅 日期：{mrow['回報日期']}** ｜ 上下班：`{mrow['上班時間']}~{mrow['下班時間']}` ｜ 包貨：{safe_int(mrow.get('包貨件數', 0))}件 / 寄貨：{safe_int(mrow.get('寄貨件數', 0))}件")
                     with mc2:
                         if st.session_state.confirm_del_id == f"self_{m_id}":
                             sc1, sc2 = st.columns(2)
@@ -1549,7 +1566,10 @@ else:
                 st.info("目前黃金部門尚無任何回報資料。")
             else:
                 for col in ["包貨件數", "包貨總分鐘", "單件包貨耗時(分)", "寄貨件數", "客服總分鐘", "直播總分鐘"]:
-                    df[col] = pd.to_numeric(df.get(col, 0), errors="coerce").fillna(0)
+                    if col in df.columns:
+                        df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
+                    else:
+                        df[col] = 0
                 df["上班總分鐘"] = df.apply(lambda r: calc_minutes_str(r.get("上班時間", "09:00"), r.get("下班時間", "18:00")), axis=1)
                 df["上班時數(小時)"] = (df["上班總分鐘"] / 60.0).round(2)
                 df["包貨總分鐘"] = df.apply(lambda r: calc_minutes_str(r.get("包貨開始", "無"), r.get("包貨結束", "無")) or r["包貨總分鐘"], axis=1)
@@ -1685,14 +1705,16 @@ else:
                     for idx, row in g_slice.iterrows():
                         r_id = row.get("回報單號", f"idx_{idx}")
                         alert_b = " 🚨【有客訴】" if row.get("有無客訴") == "有" else ""
-                        exp_t = f"📅 {row.get('回報日期', '')} ｜ 👤 {row.get('姓名', '')} ｜ 🕒 {row.get('上班時間', '')}~{row.get('下班時間', '')} ({row.get('上班時數(小時)', 0)}H) ｜ 📦 包貨：{int(row.get('包貨件數', 0))}件 ({row.get('單件包貨耗時(分)', 0)}分/件) / 🚚 寄貨：{int(row.get('寄貨件數', 0))}件{alert_b}"
+                        p_cnt_v = safe_int(row.get("包貨件數", 0))
+                        s_cnt_v = safe_int(row.get("寄貨件數", 0))
+                        exp_t = f"📅 {row.get('回報日期', '')} ｜ 👤 {row.get('姓名', '')} ｜ 🕒 {row.get('上班時間', '')}~{row.get('下班時間', '')} ({row.get('上班時數(小時)', 0)}H) ｜ 📦 包貨：{p_cnt_v}件 ({row.get('單件包貨耗時(分)', 0)}分/件) / 🚚 寄貨：{s_cnt_v}件{alert_b}"
                         is_ed = (st.session_state.edit_report_id == r_id)
                         with st.expander(exp_t, expanded=(idx == (g_curr_p - 1) * g_page_size or is_ed)):
                             c1, c2, c3, c4 = st.columns(4)
                             c1.markdown(f"**🕒 出勤時間**\n\n`{row.get('上班時間', '')} ~ {row.get('下班時間', '')}` (**{row.get('上班時數(小時)', 0)}** H)")
-                            c2.markdown(f"**📦 包貨紀錄**\n\n`{row.get('包貨開始', '')} ~ {row.get('包貨結束', '')}` (**{int(row.get('包貨件數', 0))}** 件)" if int(row.get("包貨件數", 0)) > 0 else "**📦 包貨紀錄**\n\n`無`")
-                            c3.markdown(f"**🚚 寄貨 / 💬 客服**\n\n寄貨：**{int(row.get('寄貨件數', 0))}** 件｜客服：**{round(float(row.get('客服總分鐘', 0))/60.0, 2)}** H")
-                            c4.markdown(f"**🎥 直播紀錄**\n\n`{row.get('直播開始', '無')} ~ {row.get('直播結束', '無')}` (**{round(float(row.get('直播總分鐘', 0))/60.0, 2)}** H)")
+                            c2.markdown(f"**📦 包貨紀錄**\n\n`{row.get('包貨開始', '')} ~ {row.get('包貨結束', '')}` (**{p_cnt_v}** 件)" if p_cnt_v > 0 else "**📦 包貨紀錄**\n\n`無`")
+                            c3.markdown(f"**🚚 寄貨 / 💬 客服**\n\n寄貨：**{s_cnt_v}** 件｜客服：**{round(safe_float(row.get('客服總分鐘', 0))/60.0, 2)}** H")
+                            c4.markdown(f"**🎥 直播紀錄**\n\n`{row.get('直播開始', '無')} ~ {row.get('直播結束', '無')}` (**{round(safe_float(row.get('直播總分鐘', 0))/60.0, 2)}** H)")
                             st.markdown("---")
                             st.markdown("#### 📝 今日處理事項明細")
                             for line in str(row.get("今日處理事項", "")).split("\n"):
@@ -1729,8 +1751,8 @@ else:
                                     ep1, ep2, ep3, ep4 = st.columns(4)
                                     e_ps = ep1.time_input("包貨開始", parse_time_safe(row.get("包貨開始", "10:00"), datetime.time(10, 0)), step=60)
                                     e_pe = ep2.time_input("包貨結束", parse_time_safe(row.get("包貨結束", "12:00"), datetime.time(12, 0)), step=60)
-                                    e_pc = ep3.number_input("包貨件數", min_value=0, value=int(row.get("包貨件數", 0)), step=1)
-                                    e_sc = ep4.number_input("寄貨件數", min_value=0, value=int(row.get("寄貨件數", 0)), step=1)
+                                    e_pc = ep3.number_input("包貨件數", min_value=0, value=p_cnt_v, step=1)
+                                    e_sc = ep4.number_input("寄貨件數", min_value=0, value=s_cnt_v, step=1)
                                     e_tasks = st.text_area("今日處理事項明細", value=str(row.get("今日處理事項", "")), height=90)
                                     e_prop = st.text_area("提案改善", value=str(row.get("提案改善", "")), height=60)
                                     e_peer = st.text_area("對同仁想法", value=str(row.get("對同仁想法", "")), height=60)
@@ -1825,9 +1847,9 @@ else:
                         v_df = sub_df[sub_df[rate_col] > 0]
                         if not v_df.empty:
                             b_r = v_df.loc[v_df[rate_col].idxmax()]
-                            return f"每小時 {b_r[rate_col]} {unit_name}（{b_r['回報日期']}：{int(b_r[cnt_col])}{unit_name}/{int(b_r[min_col])}分）"
+                            return f"每小時 {b_r[rate_col]} {unit_name}（{b_r['回報日期']}：{safe_int(b_r[cnt_col])}{unit_name}/{safe_int(b_r[min_col])}分）"
                         elif sub_df[cnt_col].sum() > 0:
-                            return f"累計 {int(sub_df[cnt_col].sum())} {unit_name}（未標註分鐘數）"
+                            return f"累計 {safe_int(sub_df[cnt_col].sum())} {unit_name}（未標註分鐘數）"
                         return "尚無紀錄"
 
                     best_lines = []
@@ -1971,11 +1993,20 @@ else:
                         has_ct_comp = bool(row.get("判定有客訴", False))
                         sh_inline = format_shifts_display(row.get("上班時間", ""), row.get("下班時間", ""))
                         no_op_badge = " 🛠️【當日無操台】" if row.get("有無操台_判定") == "無" else f" ｜ 🎥 {row.get('直播台名稱', '')}"
+                        fc_v = safe_int(row.get("找照片_張", 0))
+                        fm_v = safe_int(row.get("找照片_分", 0))
+                        vc_v = safe_int(row.get("驗證_張", 0))
+                        vm_v = safe_int(row.get("驗證_分", 0))
+                        rc_v = safe_int(row.get("改名_隻", 0))
+                        rm_v = safe_int(row.get("改名_分", 0))
+                        gc_v = safe_int(row.get("生圖_張", 0))
+                        gm_v = safe_int(row.get("生圖_分", 0))
+
                         extra_badges = []
-                        if row["找照片_張"] > 0: extra_badges.append(f"🖼️找圖:{int(row['找照片_張'])}張({row['找照片_時速']}/H)")
-                        if row["驗證_張"] > 0: extra_badges.append(f"✅驗證:{int(row['驗證_張'])}張({row['驗證_時速']}/H)")
-                        if row["改名_隻"] > 0: extra_badges.append(f"✏️改名:{int(row['改名_隻'])}隻({row['改名_時速']}/H)")
-                        if row["生圖_張"] > 0: extra_badges.append(f"🤖生圖:{int(row['生圖_張'])}張({row['生圖_時速']}/H)")
+                        if fc_v > 0: extra_badges.append(f"🖼️找圖:{fc_v}張({row['找照片_時速']}/H)")
+                        if vc_v > 0: extra_badges.append(f"✅驗證:{vc_v}張({row['驗證_時速']}/H)")
+                        if rc_v > 0: extra_badges.append(f"✏️改名:{rc_v}隻({row['改名_時速']}/H)")
+                        if gc_v > 0: extra_badges.append(f"🤖生圖:{gc_v}張({row['生圖_時速']}/H)")
                         badge_str = (" ｜ " + " / ".join(extra_badges)) if extra_badges else ""
                         exp_title = f"📅 {row.get('回報日期', '')} ｜ 👤 {row.get('姓名', '')} ｜ 🕒 {sh_inline} ({row.get('上班總時數(小時)', 0)}H){no_op_badge}{badge_str}{' 🚨【有客訴】' if has_ct_comp else ''}"
 
@@ -1991,14 +2022,14 @@ else:
                             mets_md = "\n".join([f"- `{m}`" for m in str(row.get("總留言_點讚_分享", "")).split("\n") if m.strip()])
                             c4.markdown(f"**⏱️ 操台 ({row.get('操台時數(小時)', 0)}H) / 互動**\n\n{opts_md}\n{mets_md}")
 
-                            if any([row["找照片_張"] > 0, row["驗證_張"] > 0, row["改名_隻"] > 0, row["生圖_張"] > 0]):
+                            if any([fc_v > 0, vc_v > 0, rc_v > 0, gc_v > 0]):
                                 src_note = "（由舊回報文字自動解析）" if row["是否舊文字解析"] else ""
                                 st.success(
                                     f"📊 **專項作業效率統計 {src_note}**\n\n"
-                                    f"- 🖼️ **找照片**：**{int(row['找照片_張'])}** 張 / **{int(row['找照片_分'])}** 分鐘（**{row['找照片_時速']} 張/H**） ｜ "
-                                    f"✅ **驗證照片**：**{int(row['驗證_張'])}** 張 / **{int(row['驗證_分'])}** 分鐘（**{row['驗證_時速']} 張/H**）\n"
-                                    f"- ✏️ **系統改名**：**{int(row['改名_隻'])}** 隻 / **{int(row['改名_分'])}** 分鐘（**{row['改名_時速']} 隻/H**） ｜ "
-                                    f"🤖 **生成驗證照**：**{int(row['生圖_張'])}** 張 / **{int(row['生圖_分'])}** 分鐘（**{row['生圖_時速']} 張/H**）"
+                                    f"- 🖼️ **找照片**：**{fc_v}** 張 / **{fm_v}** 分鐘（**{row['找照片_時速']} 張/H**） ｜ "
+                                    f"✅ **驗證照片**：**{vc_v}** 張 / **{vm_v}** 分鐘（**{row['驗證_時速']} 張/H**）\n"
+                                    f"- ✏️ **系統改名**：**{rc_v}** 隻 / **{rm_v}** 分鐘（**{row['改名_時速']} 隻/H**） ｜ "
+                                    f"🤖 **生成驗證照**：**{gc_v}** 張 / **{gm_v}** 分鐘（**{row['生圖_時速']} 張/H**）"
                                 )
 
                             if row.get("有無操台_判定") == "有":
@@ -2065,16 +2096,16 @@ else:
                                                                  value=format_shifts_for_edit(row.get("上班時間", ""), row.get("下班時間", "")), height=65)
                                     
                                     ep_c1, ep_c2, ep_c3, ep_c4 = st.columns(4)
-                                    ed_f_cnt = ep_c1.number_input("🖼️ 找照片數量(張)", min_value=0, value=int(row["找照片_張"]), step=1)
-                                    ed_f_min = ep_c2.number_input("⏱️ 找照片分鐘", min_value=0, value=int(row["找照片_分"]), step=5)
-                                    ed_v_cnt = ep_c3.number_input("✅ 驗證照片數量(張)", min_value=0, value=int(row["驗證_張"]), step=1)
-                                    ed_v_min = ep_c4.number_input("⏱️ 驗證照片分鐘", min_value=0, value=int(row["驗證_分"]), step=5)
+                                    ed_f_cnt = ep_c1.number_input("🖼️ 找照片數量(張)", min_value=0, value=fc_v, step=1)
+                                    ed_f_min = ep_c2.number_input("⏱️ 找照片分鐘", min_value=0, value=fm_v, step=5)
+                                    ed_v_cnt = ep_c3.number_input("✅ 驗證照片數量(張)", min_value=0, value=vc_v, step=1)
+                                    ed_v_min = ep_c4.number_input("⏱️ 驗證照片分鐘", min_value=0, value=vm_v, step=5)
 
                                     ep_c5, ep_c6, ep_c7, ep_c8 = st.columns(4)
-                                    ed_r_cnt = ep_c5.number_input("✏️ 系統改名數量(隻)", min_value=0, value=int(row["改名_隻"]), step=1)
-                                    ed_r_min = ep_c6.number_input("⏱️ 系統改名分鐘", min_value=0, value=int(row["改名_分"]), step=5)
-                                    ed_g_cnt = ep_c7.number_input("🤖 生成驗證照數量(張)", min_value=0, value=int(row["生圖_張"]), step=1)
-                                    ed_g_min = ep_c8.number_input("⏱️ 生成驗證照分鐘", min_value=0, value=int(row["生圖_分"]), step=5)
+                                    ed_r_cnt = ep_c5.number_input("✏️ 系統改名數量(隻)", min_value=0, value=rc_v, step=1)
+                                    ed_r_min = ep_c6.number_input("⏱️ 系統改名分鐘", min_value=0, value=rm_v, step=5)
+                                    ed_g_cnt = ep_c7.number_input("🤖 生成驗證照數量(張)", min_value=0, value=gc_v, step=1)
+                                    ed_g_min = ep_c8.number_input("⏱️ 生成驗證照分鐘", min_value=0, value=gm_v, step=5)
 
                                     ed_ct_sname = st.text_input("🎥 直播台名稱", value=str(row.get("直播台名稱", "")))
                                     ed_ct_furl = st.text_area("🔗 粉專網址", value=str(row.get("直播台粉專網址", "")), height=55)
