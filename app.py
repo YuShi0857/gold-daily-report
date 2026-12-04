@@ -37,6 +37,35 @@ def get_tw_now():
 def get_tw_today():
     return get_tw_now().date()
 
+# ================= 預設直播台清單 (共 118 台，已濾除標題列) =================
+DEFAULT_STREAMS = [
+    "OnLy Yu韓女孩", "天藍小舖 SkyBlue", "Mina & Princess korea", "盧俊陞直播粉絲團", "香水人生",
+    "Tml直播購物頻道", "Fw．金鑽精品 服飾名坊", "肥大叔", "高市享生活", "宥凱",
+    "山中茶事", "台灣義大利", "張峯華直播台", "茶香四溢", "軍備酷服飾(雲流)",
+    "hanmin國際代購", "健哥沒毛病", "保養天后跨境直播", "廣天", "Moment時刻",
+    "饅頭丸", "一樓闆爸", "九四愛新鮮", "一姐好狂", "養心閣",
+    "俊廷直播", "慧慧姐來了", "200%立闆", "Vivi girls韓國服飾批發 雜貨 生活用品 家電 代理", "Debby闆娘",
+    "Go時尚國際精品", "李憲探險直播台", "天才兔", "ASEDO 台灣亞斯多 專業織造", "Dephie 達飛美國代購",
+    "姐姐金愛水", "一姐好狂(雲飛小少)", "33直播", "真響亮殺無赦", "許新爐",
+    "BACK TO BRITISH TRAMY崔咪", "瀚軒小豪", "魁kui 日韓精品服飾", "幸福直播", "香榭國際精品",
+    "士林Shock Funny Live", "Ms.BoBo style 2018", "愷市多", "Ev國際精品-桃園店", "透明二奢",
+    "小茉莉", "水兄弟精品百貨直播", "瑞祥水果rx.fruit", "超A女神x泡泡兒直播", "JO女王",
+    "Miurico", "老爺配佩佩", "太平公主", "柒柒底家", "Bear Doll進口童裝",
+    "水水惹人愛", "菲比世界選務", "Womei我美中大尺碼2.0", "美葳國際", "K&Q 美麗無極限",
+    "Parisa’s Luxe Finds 派瑞莎二手精品", "阿軒牌直播粉絲團", "跟著阿美來保養 M’long", "ZIH Korea", "牛肉教父",
+    "HERMOSA荷夢莎", "chichi服飾", "cin fy", "mydress.com.tw", "跟著Via趣旅行～Part II",
+    "H&J", "Meet me", "miya人妻妹紙", "閻33", "羿鑫老師來了",
+    "高仕享生活", "我是詩芸", "迷飾你直播", "永恆天詩-尋佛求道", "茱茱姐",
+    "我在義大利 SONO IN ITALY", "壹零壹貓頭鷹北美代購", "吳宗憲", "Hikari studio", "全台水晶批發 水晶/玉石/翡翠珠寶大批發",
+    "阿荷的直播殿堂", "閃電師兄在西藏", "睿鑫", "泰龍武鈞", "水產教父",
+    "拾光珠寶", "凱薇打勾勾", "MM Style", "Onni Korea Fashion 韓國姊姊", "順仔代購",
+    "裕豐無敵生活美學", "梅天都要買", "哈洛但", "唏唏來了", "何湘嵐Lilianlala shop",
+    "顏金佩精品直播", "御喜中大尺碼", "回頭女神 - 童裝／女裝／國際代購", "WATER mama", "ZoZo.狂愛刺繡女孩兒",
+    "何依霈", "大元氣寵物", "莉亞國際全新/二手精品代購", "山茶飲－台灣峰頂的極致高山茶", "阿鑫直播",
+    "辛蒂姐直播", "馮凱言言直播代購", "洽肆你的溫柔", "GirlStory女孩故事", "喬妞媽咪愛購社",
+    "西西李大碼女裝"
+]
+
 # ================= 標題列定義 =================
 USER_HEADERS = ["登入帳號", "密碼雜湊", "真實姓名", "綁定信箱", "系統權限", "建立時間", "所屬部門"]
 
@@ -72,12 +101,13 @@ CAOTAI_HEADERS = [
     "系統改名數量", "系統改名分鐘", "每小時系統改名數",
     "生成驗證照數量", "生成驗證照分鐘", "每小時生成驗證照數",
     "直播台整體操台感受", "主管提醒改善事項", "提案改善",
-    "需求截圖檔名", "需求截圖編碼", "有無8D", "8D檔名", "8D檔案編碼"
+    "需求截圖檔名", "需求截圖編碼", "有無8D", "8D檔名", "8D檔案編碼",
+    "操台結構JSON", "前段交接紀錄"
 ]
 
 CAOTAI_COMPACT_HEADERS = [
     "回報日期", "姓名", "工作機/賴名稱", "上下班時間(當日工時)",
-    "有無操台", "直播台名稱", "操台時間(時數)", "留言/點讚/分享",
+    "有無操台", "直播台名稱", "操台時間(時數)", "前段交接紀錄(不計總時數)", "留言/點讚/分享",
     "找照片(張/分/時速)", "驗證照片(張/分/時速)",
     "系統改名(隻/分/時速)", "生成驗證照(張/分/時速)",
     "直播需求", "是否達成", "有無客訴", "操台外處理事項",
@@ -105,7 +135,19 @@ EN_TO_ZH_MAP = {
     "username_u": "登入帳號", "password_hash": "密碼雜湊", "email": "綁定信箱", "role": "系統權限", "created_at": "建立時間"
 }
 
-# ================= 1. 輔助、防空值安全轉換、圖片壓縮與智慧解析函數 =================
+# ================= 1. 權限判斷與時數換算核心函數 =================
+def is_super_admin_user(u_info):
+    """判斷是否為最高管理員（擁有全系統所有權限）"""
+    if not u_info:
+        return False
+    return str(u_info.get("username", "")).strip() == "admin" or str(u_info.get("role", "")).strip() == "super_admin"
+
+def is_any_admin_user(u_info):
+    """判斷是否為管理員（含最高管理員與一般管理員）"""
+    if not u_info:
+        return False
+    return is_super_admin_user(u_info) or str(u_info.get("role", "")).strip() == "admin"
+
 def safe_float(val, default=0.0):
     try:
         if val is None or str(val).strip() in ["", "無", "nan", "NaN", "None"]:
@@ -132,6 +174,176 @@ def col_num_to_letter(n):
         n, rem = divmod(n - 1, 26)
         res = chr(65 + rem) + res
     return res
+
+def calc_minutes(t_start, t_end):
+    dt1 = datetime.datetime.combine(get_tw_today(), t_start)
+    dt2 = datetime.datetime.combine(get_tw_today(), t_end)
+    if dt2 < dt1:
+        dt2 += datetime.timedelta(days=1)
+    return round((dt2 - dt1).total_seconds() / 60.0, 2)
+
+def calc_op_hours_20min_rule(total_minutes):
+    """
+    操台專屬進位規則：過 20 分鐘算半小時（每 30 分鐘為一單位，餘數 >= 20 分鐘進 0.5H）
+    範例：
+    - 0~19分 -> 0.0H
+    - 20~49分 -> 0.5H
+    - 50~79分 (50分 ~ 1小時19分) -> 1.0H
+    - 80~109分 (1小時20分 ~ 1小時49分) -> 1.5H
+    - 110~139分 (1小時50分 ~ 2小時19分) -> 2.0H
+    """
+    m = safe_float(total_minutes, 0.0)
+    if m <= 0:
+        return 0.0
+    m_int = int(round(m))
+    half_blocks = m_int // 30
+    rem = m_int % 30
+    if rem >= 20:
+        half_blocks += 1
+    return round(half_blocks * 0.5, 1)
+
+def format_hours_clean(h_val):
+    v = safe_float(h_val, 0.0)
+    return f"{int(v)}" if v == int(v) else f"{round(v, 1)}"
+
+def extract_hhmm(s):
+    m = re.search(r'(\d{1,2}:\d{2})', str(s))
+    return m.group(1) if m else ""
+
+def calc_minutes_str(s1, s2):
+    if not s1 or not s2:
+        return 0
+    lines1 = [x.strip() for x in str(s1).split("\n") if x.strip() and x.strip() != "無"]
+    lines2 = [x.strip() for x in str(s2).split("\n") if x.strip() and x.strip() != "無"]
+    if not lines1 or not lines2:
+        return 0
+    total_m = 0.0
+    for l1, l2 in zip(lines1, lines2):
+        t1_s, t2_s = extract_hhmm(l1), extract_hhmm(l2)
+        if not t1_s or not t2_s or (t1_s == "00:00" and t2_s == "00:00"):
+            continue
+        try:
+            t1 = datetime.datetime.strptime(t1_s, "%H:%M").time()
+            t2 = datetime.datetime.strptime(t2_s, "%H:%M").time()
+            total_m += calc_minutes(t1, t2)
+        except:
+            pass
+    return round(total_m, 2)
+
+def parse_single_op_hours(text):
+    """解析單行操台時數：優先以起訖時間套用『過20分算半小時』規則換算"""
+    if not text or str(text).strip() in ["無", "當日無操台", ""]:
+        return 0.0
+    s = str(text)
+    t_matches = re.findall(r'(\d{1,2}:\d{2})\s*[-~～至]\s*(\d{1,2}:\d{2})', s)
+    if t_matches:
+        return round(sum(calc_op_hours_20min_rule(calc_minutes_str(t1, t2)) for t1, t2 in t_matches), 1)
+    h_matches = re.findall(r'[\(\（]\s*(\d+(?:\.\d+)?)\s*[hH小時]+[\)\）]', s)
+    if h_matches:
+        return round(sum(float(x) for x in h_matches), 1)
+    return 0.0
+
+def parse_caotai_hours(text):
+    if not text or str(text).strip() in ["無", "當日無操台", ""]:
+        return 0.0
+    lines = [line.strip() for line in str(text).split("\n") if line.strip()]
+    return round(sum(parse_single_op_hours(line) for line in lines), 1)
+
+def parse_caotai_sessions_from_row(row):
+    """
+    將一筆操台回報拆解為獨立的『單台操台明細陣列』（自動排除前段交接不計時數紀錄）
+    回傳格式: [{"stream": 台名, "start": "19:00", "end": "21:30", "cross": False, "raw_min": 150, "hours": 2.5, "operators": "人員A、人員B"}, ...]
+    """
+    has_op = "無" if (str(row.get("有無操台", "")).strip() == "無" or str(row.get("直播台名稱", "")).strip() in ["當日無操台", "無", ""]) else "有"
+    if has_op == "無":
+        return []
+
+    raw_json = str(row.get("操台結構JSON", "")).strip()
+    if raw_json:
+        try:
+            items = json.loads(raw_json)
+            if isinstance(items, list) and len(items) > 0:
+                valid_items = []
+                for it in items:
+                    st_t = extract_hhmm(it.get("start", "19:00")) or "19:00"
+                    ed_t = extract_hhmm(it.get("end", "22:00")) or "22:00"
+                    raw_m = calc_minutes_str(st_t, ed_t)
+                    hrs = calc_op_hours_20min_rule(raw_m)
+                    t1 = parse_time_safe(st_t, datetime.time(19, 0))
+                    t2 = parse_time_safe(ed_t, datetime.time(22, 0))
+                    valid_items.append({
+                        "stream": str(it.get("stream", "")).strip(),
+                        "start": st_t,
+                        "end": ed_t,
+                        "cross": (t2 < t1),
+                        "raw_min": int(round(raw_m)),
+                        "hours": hrs,
+                        "operators": str(it.get("operators", "")).strip() or str(row.get("姓名", "")).strip()
+                    })
+                return valid_items
+        except:
+            pass
+
+    # 相容舊版純文字操台資料自動拆解
+    s_names = [x.strip() for x in re.split(r'[、,，/]', str(row.get("直播台名稱", ""))) if x.strip() and x.strip() not in ["當日無操台", "無"]]
+    opt_lines = [x.strip() for x in str(row.get("操台時間", "")).split("\n") if x.strip() and x.strip() != "無"]
+    reporter = str(row.get("姓名", "")).strip()
+    sessions = []
+
+    if opt_lines:
+        for idx, line in enumerate(opt_lines):
+            # 嘗試抓取【台名】前綴
+            m_tag = re.match(r'^【([^】]+)】(.*)$', line)
+            if m_tag:
+                sn = m_tag.group(1).strip()
+                rest = m_tag.group(2).strip()
+            else:
+                sn = s_names[idx] if idx < len(s_names) else (s_names[0] if s_names else "未命名直播台")
+                rest = line
+
+            # 嘗試抓取操作人員標註 [操作: xxx]
+            m_op = re.search(r'\[操作[:：]\s*([^\]]+)\]', rest)
+            ops = m_op.group(1).strip() if m_op else reporter
+
+            t_m = re.search(r'(\d{1,2}:\d{2})\s*[-~～至]\s*(\d{1,2}:\d{2})', rest)
+            if t_m:
+                st_t = parse_time_safe(t_m.group(1)).strftime("%H:%M")
+                ed_t = parse_time_safe(t_m.group(2)).strftime("%H:%M")
+                raw_m = calc_minutes_str(st_t, ed_t)
+                hrs = calc_op_hours_20min_rule(raw_m)
+                cross = parse_time_safe(ed_t) < parse_time_safe(st_t)
+            else:
+                st_t, ed_t, cross = "", "", False
+                hrs = parse_single_op_hours(rest)
+                raw_m = int(hrs * 60)
+
+            sessions.append({
+                "stream": sn,
+                "start": st_t,
+                "end": ed_t,
+                "cross": cross,
+                "raw_min": int(round(raw_m)),
+                "hours": hrs,
+                "operators": ops
+            })
+    return sessions
+
+def build_op_time_summary_from_sessions(sessions):
+    """將結構化多台陣列轉為易讀摘要文字"""
+    if not sessions:
+        return "無", "當日無操台", 0.0
+    is_multi = len(sessions) > 1
+    names = "、".join([s["stream"] for s in sessions if s["stream"]])
+    lines = []
+    tot_h = 0.0
+    for s in sessions:
+        tot_h += safe_float(s["hours"], 0.0)
+        cr_lbl = "(跨日)" if s.get("cross") else ""
+        h_str = format_hours_clean(s["hours"])
+        op_note = f" [操作:{s['operators']}]" if s.get("operators") else ""
+        t_part = f"{s['start']}-{s['end']}{cr_lbl}({h_str}H){op_note}" if s.get("start") and s.get("end") else f"({h_str}H){op_note}"
+        lines.append(f"【{s['stream']}】{t_part}" if is_multi else t_part)
+    return "\n".join(lines), names, round(tot_h, 1)
 
 def compress_uploaded_files_for_sheet(file_items, max_total_chars=45000):
     if not file_items:
@@ -173,46 +385,10 @@ def compress_uploaded_files_for_sheet(file_items, max_total_chars=45000):
         return names_list[0], processed_list[0]["b64"]
     return " / ".join(names_list), "MULTI_JSON:" + json.dumps(processed_list, ensure_ascii=False)
 
-def calc_minutes(t_start, t_end):
-    dt1 = datetime.datetime.combine(get_tw_today(), t_start)
-    dt2 = datetime.datetime.combine(get_tw_today(), t_end)
-    if dt2 < dt1:
-        dt2 += datetime.timedelta(days=1)
-    return round((dt2 - dt1).total_seconds() / 60.0, 2)
-
-def extract_hhmm(s):
-    m = re.search(r'(\d{1,2}:\d{2})', str(s))
-    return m.group(1) if m else ""
-
-def calc_minutes_str(s1, s2):
-    if not s1 or not s2:
-        return 0
-    lines1 = [x.strip() for x in str(s1).split("\n") if x.strip() and x.strip() != "無"]
-    lines2 = [x.strip() for x in str(s2).split("\n") if x.strip() and x.strip() != "無"]
-    if not lines1 or not lines2:
-        return 0
-    total_m = 0.0
-    for l1, l2 in zip(lines1, lines2):
-        t1_s, t2_s = extract_hhmm(l1), extract_hhmm(l2)
-        if not t1_s or not t2_s or (t1_s == "00:00" and t2_s == "00:00"):
-            continue
-        try:
-            t1 = datetime.datetime.strptime(t1_s, "%H:%M").time()
-            t2 = datetime.datetime.strptime(t2_s, "%H:%M").time()
-            total_m += calc_minutes(t1, t2)
-        except:
-            pass
-    return round(total_m, 2)
-
 def extract_legacy_extra_stats(text):
-    """自動從舊版『操台外處理事項』自由文字中，智慧回溯抓取 4 大項目"""
     if not text or str(text).strip() in ["", "無"]:
         return 0, 0.0, 0, 0.0, 0, 0.0, 0, 0.0
-    f_cnt, f_min = 0, 0.0
-    v_cnt, v_min = 0, 0.0
-    r_cnt, r_min = 0, 0.0
-    g_cnt, g_min = 0, 0.0
-
+    f_cnt, f_min, v_cnt, v_min, r_cnt, r_min, g_cnt, g_min = 0, 0.0, 0, 0.0, 0, 0.0, 0, 0.0
     lines = [l.strip() for l in str(text).split("\n") if l.strip()]
     for line in lines:
         has_gen = bool(re.search(r'(生成驗證|生成照片|生圖|AI照|AI生成|產圖|生成圖片)', line))
@@ -220,11 +396,9 @@ def extract_legacy_extra_stats(text):
         has_ver = bool(re.search(r'(驗證|過驗證|解驗證|認證)', line_without_gen))
         has_find = bool(re.search(r'(找照片|找圖|抓圖|抓照片|蒐集照片|找頭貼|找生活照|找素材)', line))
         has_ren = bool(re.search(r'(改名|系統改名|改姓名|換名|改帳名)', line))
-
         active_cats = sum([has_find, has_ver, has_ren, has_gen])
         if active_cats == 0:
             continue
-
         line_dur = 0.0
         t_rng = re.search(r'(\d{1,2}:\d{2})\s*[-~～至到]\s*(\d{1,2}:\d{2})', line)
         if t_rng:
@@ -232,99 +406,54 @@ def extract_legacy_extra_stats(text):
         else:
             h_m = re.search(r'(\d+(?:\.\d+)?)\s*(?:小時|[hH]|hr|HR)', line)
             m_m = re.search(r'(\d+(?:\.\d+)?)\s*(?:分鐘|分|min)', line)
-            if h_m:
-                line_dur += float(h_m.group(1)) * 60.0
-            if m_m:
-                line_dur += float(m_m.group(1))
-
+            if h_m: line_dur += float(h_m.group(1)) * 60.0
+            if m_m: line_dur += float(m_m.group(1))
         clean_line = re.sub(r'\d{1,2}:\d{2}\s*[-~～至到]\s*\d{1,2}:\d{2}', ' ', line)
         clean_line = re.sub(r'\d+(?:\.\d+)?\s*(?:小時|[hH]|hr|HR|分鐘|分|min)', ' ', clean_line)
-
         matched_vals = {}
         if has_gen:
-            m = re.search(r'(?:生成驗證照|生成驗證|生成照片|生圖|AI照|AI生成|生成圖片)[^0-9]{0,6}(\d+)', clean_line)
-            if not m and active_cats == 1:
-                m = re.search(r'(\d+)\s*(?:張|個|隻|組|筆|p|P)', clean_line)
-            if m and 0 < int(m.group(1)) < 10000:
-                matched_vals["gen"] = int(m.group(1))
-
+            m = re.search(r'(?:生成驗證照|生成驗證|生成照片|生圖|AI照|AI生成|生成圖片)[^0-9]{0,6}(\d+)', clean_line) or (re.search(r'(\d+)\s*(?:張|個|隻|組|筆|p|P)', clean_line) if active_cats == 1 else None)
+            if m and 0 < int(m.group(1)) < 10000: matched_vals["gen"] = int(m.group(1))
         if has_ren:
-            m = re.search(r'(?:系統改名|改名字|改名|改姓名|換名)[^0-9]{0,6}(\d+)', clean_line)
-            if not m and active_cats == 1:
-                m = re.search(r'(\d+)\s*(?:隻|支|個|帳|號|筆|台)', clean_line)
-            if m and 0 < int(m.group(1)) < 10000:
-                matched_vals["ren"] = int(m.group(1))
-
+            m = re.search(r'(?:系統改名|改名字|改名|改姓名|換名)[^0-9]{0,6}(\d+)', clean_line) or (re.search(r'(\d+)\s*(?:隻|支|個|帳|號|筆|台)', clean_line) if active_cats == 1 else None)
+            if m and 0 < int(m.group(1)) < 10000: matched_vals["ren"] = int(m.group(1))
         if has_find:
-            m = re.search(r'(?:找照片|找圖|抓圖|抓照片|找頭貼|找生活照|找素材)[^0-9]{0,6}(\d+)', clean_line)
-            if not m and active_cats == 1:
-                m = re.search(r'(\d+)\s*(?:張|個|隻|組|筆|p|P)', clean_line)
-            if m and 0 < int(m.group(1)) < 10000:
-                matched_vals["find"] = int(m.group(1))
-
+            m = re.search(r'(?:找照片|找圖|抓圖|抓照片|找頭貼|找生活照|找素材)[^0-9]{0,6}(\d+)', clean_line) or (re.search(r'(\d+)\s*(?:張|個|隻|組|筆|p|P)', clean_line) if active_cats == 1 else None)
+            if m and 0 < int(m.group(1)) < 10000: matched_vals["find"] = int(m.group(1))
         if has_ver:
             clean_no_gen = re.sub(r'(?:生成驗證照|生成驗證|生成照片)[^0-9]{0,6}\d+', ' ', clean_line)
-            m = re.search(r'(?:驗證照片|過驗證|解驗證|驗證|認證)[^0-9]{0,6}(\d+)', clean_no_gen)
-            if not m and active_cats == 1:
-                m = re.search(r'(\d+)\s*(?:張|個|隻|組|筆|號|支)', clean_no_gen)
-            if m and 0 < int(m.group(1)) < 10000:
-                matched_vals["ver"] = int(m.group(1))
-
+            m = re.search(r'(?:驗證照片|過驗證|解驗證|驗證|認證)[^0-9]{0,6}(\d+)', clean_no_gen) or (re.search(r'(\d+)\s*(?:張|個|隻|組|筆|號|支)', clean_no_gen) if active_cats == 1 else None)
+            if m and 0 < int(m.group(1)) < 10000: matched_vals["ver"] = int(m.group(1))
         if matched_vals:
             share_dur = round(line_dur / len(matched_vals), 1) if line_dur > 0 else 0.0
-            if "find" in matched_vals:
-                f_cnt += matched_vals["find"]; f_min += share_dur
-            if "ver" in matched_vals:
-                v_cnt += matched_vals["ver"]; v_min += share_dur
-            if "ren" in matched_vals:
-                r_cnt += matched_vals["ren"]; r_min += share_dur
-            if "gen" in matched_vals:
-                g_cnt += matched_vals["gen"]; g_min += share_dur
-
-    return (
-        f_cnt, round(f_min, 1),
-        v_cnt, round(v_min, 1),
-        r_cnt, round(r_min, 1),
-        g_cnt, round(g_min, 1)
-    )
+            if "find" in matched_vals: f_cnt += matched_vals["find"]; f_min += share_dur
+            if "ver" in matched_vals: v_cnt += matched_vals["ver"]; v_min += share_dur
+            if "ren" in matched_vals: r_cnt += matched_vals["ren"]; r_min += share_dur
+            if "gen" in matched_vals: g_cnt += matched_vals["gen"]; g_min += share_dur
+    return f_cnt, round(f_min, 1), v_cnt, round(v_min, 1), r_cnt, round(r_min, 1), g_cnt, round(g_min, 1)
 
 def resolve_extra_metrics_row(r):
-    fc = safe_int(r.get("找照片數量", 0))
-    fm = safe_float(r.get("找照片分鐘", 0))
-    vc = safe_int(r.get("驗證照片數量", 0))
-    vm = safe_float(r.get("驗證照片分鐘", 0))
-    rc = safe_int(r.get("系統改名數量", 0))
-    rm = safe_float(r.get("系統改名分鐘", 0))
-    gc = safe_int(r.get("生成驗證照數量", 0))
-    gm = safe_float(r.get("生成驗證照分鐘", 0))
+    fc, fm = safe_int(r.get("找照片數量", 0)), safe_float(r.get("找照片分鐘", 0))
+    vc, vm = safe_int(r.get("驗證照片數量", 0)), safe_float(r.get("驗證照片分鐘", 0))
+    rc, rm = safe_int(r.get("系統改名數量", 0)), safe_float(r.get("系統改名分鐘", 0))
+    gc, gm = safe_int(r.get("生成驗證照數量", 0)), safe_float(r.get("生成驗證照分鐘", 0))
     is_legacy_parsed = False
-
     if fc == 0 and vc == 0 and rc == 0 and gc == 0:
         l_fc, l_fm, l_vc, l_vm, l_rc, l_rm, l_gc, l_gm = extract_legacy_extra_stats(r.get("操台外處理事項", ""))
         if any([l_fc > 0, l_vc > 0, l_rc > 0, l_gc > 0]):
             fc, fm, vc, vm, rc, rm, gc, gm = l_fc, l_fm, l_vc, l_vm, l_rc, l_rm, l_gc, l_gm
             is_legacy_parsed = True
-
     f_rate = round(fc / (fm / 60.0), 1) if (fc > 0 and fm > 0) else 0.0
     v_rate = round(vc / (vm / 60.0), 1) if (vc > 0 and vm > 0) else 0.0
     r_rate = round(rc / (rm / 60.0), 1) if (rc > 0 and rm > 0) else 0.0
     g_rate = round(gc / (gm / 60.0), 1) if (gc > 0 and gm > 0) else 0.0
-
-    return pd.Series([
-        int(fc), float(fm), float(f_rate),
-        int(vc), float(vm), float(v_rate),
-        int(rc), float(rm), float(r_rate),
-        int(gc), float(gm), float(g_rate),
-        bool(is_legacy_parsed)
-    ])
+    return pd.Series([int(fc), float(fm), float(f_rate), int(vc), float(vm), float(v_rate), int(rc), float(rm), float(r_rate), int(gc), float(gm), float(g_rate), bool(is_legacy_parsed)])
 
 def calc_weighted_hourly_rate(sub_df, cnt_col, min_col):
-    """計算區間/當月真實加權平均時速（僅納入同時具備數量與分鐘數的有效紀錄：總數量 ÷ 總小時數）"""
     valid = sub_df[(sub_df[cnt_col] > 0) & (sub_df[min_col] > 0)]
     if valid.empty:
         return 0.0
-    tot_c = float(valid[cnt_col].sum())
-    tot_m = float(valid[min_col].sum())
+    tot_c, tot_m = float(valid[cnt_col].sum()), float(valid[min_col].sum())
     return round(tot_c / (tot_m / 60.0), 1) if tot_m > 0 else 0.0
 
 def format_shifts_display(ws_val, we_val, sep=" / "):
@@ -351,8 +480,7 @@ def format_shifts_for_edit(ws_val, we_val):
     return "\n".join([f"{a}-{b}" for a, b in zip(l1, l2)])
 
 def parse_shifts_from_multiline_text(text):
-    starts, ends = [], []
-    total_min = 0.0
+    starts, ends, total_min = [], [], 0.0
     for line in [l.strip() for l in str(text).split("\n") if l.strip()]:
         matches = re.findall(r'(\d{1,2}:\d{2})', line)
         if len(matches) >= 2:
@@ -366,24 +494,6 @@ def parse_shifts_from_multiline_text(text):
             except:
                 pass
     return starts, ends, round(total_min, 2)
-
-def parse_single_op_hours(text):
-    if not text or str(text).strip() in ["無", "當日無操台", ""]:
-        return 0.0
-    s = str(text)
-    h_matches = re.findall(r'[\(\（]\s*(\d+(?:\.\d+)?)\s*[hH小時]+[\)\）]', s)
-    if h_matches:
-        return round(sum(float(x) for x in h_matches), 2)
-    t_matches = re.findall(r'(\d{1,2}:\d{2})\s*[-~～至]\s*(\d{1,2}:\d{2})', s)
-    if t_matches:
-        return round(sum(calc_minutes_str(t1, t2) for t1, t2 in t_matches) / 60.0, 2)
-    return 0.0
-
-def parse_caotai_hours(text):
-    if not text or str(text).strip() in ["無", "當日無操台", ""]:
-        return 0.0
-    lines = [line.strip() for line in str(text).split("\n") if line.strip()]
-    return round(sum(parse_single_op_hours(line) for line in lines), 2)
 
 def is_caotai_row_complaint(r):
     if str(r.get("有無客訴", "")).strip() == "有":
@@ -430,7 +540,7 @@ def parse_vals_to_df(all_vals):
         df["回報日期"] = df["回報日期"].apply(normalize_date_str)
     return df
 
-# ================= 2. 資料庫連線、自動擴欄與快取 =================
+# ================= 2. 資料庫連線、直播台清單與快取 =================
 def beautify_google_sheet(ws, num_cols):
     try:
         ws.freeze(rows=1)
@@ -465,14 +575,14 @@ def get_worksheets_cached():
     try:
         ws_caotai = sh.worksheet("caotai_reports")
     except:
-        ws_caotai = sh.add_worksheet(title="caotai_reports", rows="1000", cols="50")
+        ws_caotai = sh.add_worksheet(title="caotai_reports", rows="1000", cols="55")
         ws_caotai.append_row(CAOTAI_HEADERS)
         try: ws_caotai.hide()
         except: pass
     try:
         ws_caotai_compact = sh.worksheet("🎛️ 操台作業總覽")
     except:
-        ws_caotai_compact = sh.add_worksheet(title="🎛️ 操台作業總覽", rows="1000", cols="24")
+        ws_caotai_compact = sh.add_worksheet(title="🎛️ 操台作業總覽", rows="1000", cols="25")
         ws_caotai_compact.append_row(CAOTAI_COMPACT_HEADERS)
         beautify_google_sheet(ws_caotai_compact, len(CAOTAI_COMPACT_HEADERS))
     try:
@@ -481,7 +591,46 @@ def get_worksheets_cached():
         ws_caotai_comp = sh.add_worksheet(title="🚨 操台客訴紀錄", rows="500", cols="14")
         ws_caotai_comp.append_row(CAOTAI_COMPLAINT_HEADERS)
         beautify_google_sheet(ws_caotai_comp, len(CAOTAI_COMPLAINT_HEADERS))
-    return ws_users, ws_reports, ws_compact, ws_comp, ws_caotai, ws_caotai_compact, ws_caotai_comp
+    try:
+        ws_streams = sh.worksheet("stream_list")
+    except:
+        ws_streams = sh.add_worksheet(title="stream_list", rows="500", cols="3")
+        init_rows = [["直播台名稱", "新增人員", "新增時間"]] + [[s, "系統預設", ""] for s in DEFAULT_STREAMS]
+        ws_streams.update(raw=False, range_name=f"A1:C{len(init_rows)}", values=init_rows)
+
+    return ws_users, ws_reports, ws_compact, ws_comp, ws_caotai, ws_caotai_compact, ws_caotai_comp, ws_streams
+
+@st.cache_data(ttl=180)
+def load_stream_list():
+    ws_streams = get_worksheets_cached()[7]
+    for attempt in range(3):
+        try:
+            col_vals = ws_streams.col_values(1)
+            db_streams = [x.strip() for x in col_vals[1:] if x.strip() and x.strip() not in ["直播台名稱", "問題類型"]]
+            # 確保預設清單都在裡面，不遺漏且保留順序
+            merged = []
+            seen = set()
+            for s in db_streams + DEFAULT_STREAMS:
+                if s and s not in seen:
+                    merged.append(s)
+                    seen.add(s)
+            return merged
+        except Exception:
+            if attempt == 2:
+                return DEFAULT_STREAMS[:]
+            time.sleep(1.2)
+
+def add_new_stream_to_sheet(new_stream_name, operator_name):
+    ws_streams = get_worksheets_cached()[7]
+    clean_n = str(new_stream_name).strip()
+    if not clean_n:
+        return False, "直播台名稱不可為空白！"
+    curr_list = load_stream_list()
+    if clean_n in curr_list:
+        return False, f"「{clean_n}」已經在下拉選單裡囉！"
+    ws_streams.append_row([clean_n, operator_name, get_tw_now().strftime("%Y-%m-%d %H:%M:%S")])
+    load_stream_list.clear()
+    return True, f"✅ 已成功將「{clean_n}」加入直播台下拉選單！"
 
 @st.cache_data(ttl=180)
 def load_users_df():
@@ -529,6 +678,7 @@ def clear_all_caches():
     load_users_df.clear()
     load_reports_df.clear()
     load_caotai_df.clear()
+    load_stream_list.clear()
 
 def write_dict_to_sheet(ws, expected_headers, data_dict, target_report_id=None):
     for attempt in range(3):
@@ -636,9 +786,10 @@ def sync_caotai_pretty_sheet(ws_caotai, ws_caotai_compact, ws_caotai_comp, apply
     if not df.empty:
         for _, r in df.sort_values(by=["回報日期", "送出時間"], ascending=[False, False]).iterrows():
             w_hr = round(calc_minutes_str(r.get("上班時間", ""), r.get("下班時間", "")) / 60.0, 2)
-            ct_hr = parse_caotai_hours(r.get("操台時間", ""))
+            sessions = parse_caotai_sessions_from_row(r)
+            ct_hr = round(sum(s["hours"] for s in sessions), 1) if sessions else parse_caotai_hours(r.get("操台時間", ""))
             has_c = is_caotai_row_complaint(r)
-            has_op = "無" if str(r.get("有無操台", "")).strip() == "無" or str(r.get("直播台名稱", "")).strip() == "當日無操台" else "有"
+            has_op = "無" if str(r.get("有無操台", "")).strip() == "無" or str(r.get("直播台名稱", "")).strip() in ["當日無操台", "前段交接(不計入總時數)"] else "有"
             shifts_disp = format_shifts_display(r.get("上班時間", ""), r.get("下班時間", ""), sep="\n")
             fc, fm, fr, vc, vm, vr, rc, rm, rr, gc, gm, gr, _ = resolve_extra_metrics_row(r)
             f_str = f"{fc}張 / {int(fm)}分\n({fr} 張/H)" if fc > 0 else "無"
@@ -650,6 +801,7 @@ def sync_caotai_pretty_sheet(ws_caotai, ws_caotai_compact, ws_caotai_comp, apply
                 str(r.get("回報日期", "")), str(r.get("姓名", "")), str(r.get("工作機或賴名稱", "")),
                 f"{shifts_disp}\n(共 {w_hr} 小時)", has_op, str(r.get("直播台名稱", "")),
                 f"{r.get('操台時間', '')}\n(共 {ct_hr} H)" if has_op == "有" else "無",
+                str(r.get("前段交接紀錄", "")) or "無",
                 str(r.get("總留言_點讚_分享", "")), f_str, v_str, r_str, g_str,
                 str(r.get("直播需求", ""))[:45000], str(r.get("直播需求是否達成", ""))[:45000],
                 "有" if has_c else "無", str(r.get("操台外處理事項", ""))[:45000],
@@ -730,7 +882,7 @@ def style_excel_File(writer):
                 line_max = max([len(l.encode("utf-8")) for l in lines]) if lines else 0
                 if line_max > max_len:
                     max_len = line_max
-            ws.column_dimensions[col_letter].width = min(max(max_len * 0.65 + 4, 12), 45)
+            ws.column_dimensions[col_letter].width = min(max(max_len * 0.65 + 4, 12), 48)
 
 def send_reset_email(receiver_email, new_pass):
     try:
@@ -750,11 +902,28 @@ def send_reset_email(receiver_email, new_pass):
         st.error(f"郵件發送失敗：{e}")
         return False
 
+def render_stream_manager_box(operator_name, box_key="sm"):
+    """供所有管理員（含一般管理員與最高管理員）隨時新增直播台至下拉選單"""
+    with st.expander("➕ 【管理員專屬】新增直播台名稱至下拉選單（新增後全體同仁立即可選）"):
+        sm_c1, sm_c2 = st.columns([3, 1.2])
+        new_sn = sm_c1.text_input("輸入要新增的直播台名稱", placeholder="例如：某某嚴選直播台", key=f"new_sn_inp_{box_key}")
+        sm_c2.write("")
+        if sm_c2.button("➕ 立即新增直播台", key=f"new_sn_btn_{box_key}", type="primary", use_container_width=True):
+            ok, msg = add_new_stream_to_sheet(new_sn, operator_name)
+            if ok:
+                st.success(msg)
+                time.sleep(0.5)
+                st.rerun()
+            else:
+                st.warning(msg)
+        st.caption(f"目前下拉選單內共有 **{len(load_stream_list())}** 個直播台選項。")
+
 # ================= 3. 狀態管理與防掉線自動登入 =================
 for k, v in {
     "logged_in": False, "user_info": {}, "task_rows": 3,
-    "ct_shift_rows": 1, "ct_task_rows": 3, "ct_stream_rows": 1,
-    "form_ver": 0, "submit_success_msg": "", "confirm_del_id": None, "edit_report_id": None
+    "ct_shift_rows": 1, "ct_task_rows": 3, "ct_stream_rows": 1, "ct_handover_rows": 1,
+    "form_ver": 0, "submit_success_msg": "", "confirm_del_id": None, "edit_report_id": None,
+    "verify_edit_id": None
 }.items():
     if k not in st.session_state:
         st.session_state[k] = v
@@ -864,29 +1033,43 @@ if not st.session_state.logged_in:
                 else:
                     st.error("❌ 系統尚無使用者資料！")
 
-# ================= 5. 已登入畫面 =================
+# ================= 5. 已登入畫面（嚴格三級權限分流） =================
 else:
     try:
-        ws_users, ws_reports, ws_compact, ws_comp, ws_caotai, ws_caotai_compact, ws_caotai_comp = get_worksheets_cached()
+        ws_users, ws_reports, ws_compact, ws_comp, ws_caotai, ws_caotai_compact, ws_caotai_comp, ws_streams = get_worksheets_cached()
     except Exception:
         st.warning("⏳ 系統正在冷卻連線頻率，請等待約 10 秒後按 F5 重新整理網頁（登入狀態已鎖定保護，不會被登出）！")
         st.stop()
 
     user = st.session_state.user_info
-    user_dept = "跨部門(兩部門皆可填寫)" if user["role"] == "admin" else user.get("dept", "黃金部門")
+    is_super = is_super_admin_user(user)
+    is_mgr = is_any_admin_user(user)
 
+    # 最高管理員自動擁有雙部門檢視與填表權限；一般管理員則依其所屬部門顯示填表項目
+    user_dept = "跨部門(兩部門皆可填寫)" if is_super else user.get("dept", "操台部門")
+
+    role_badge = "🌟 最高管理員 (全權限)" if is_super else ("🛡️ 一般管理員 (核對與新增直播台)" if is_mgr else f"👤 {user_dept}")
     st.sidebar.title(f"👋 您好，{user['name']}")
-    st.sidebar.caption(f"身份：{'👑 管理員' if user['role'] == 'admin' else f'👤 {user_dept}'}")
+    st.sidebar.caption(f"身份：{role_badge}")
     st.sidebar.caption(f"🕒 台灣時間：{get_tw_now().strftime('%Y-%m-%d %H:%M')}")
     st.sidebar.success("🔒 防掉線保護已啟動（重整不登出）")
     
+    # 依權限嚴格控制可見選單：
+    # - 最高管理員：全部功能皆可見
+    # - 一般管理員：只能看「📋 操台時數核對與匯出專頁」+「填寫工作回報」+「修改密碼」（無權進入主管總後台與帳號權限管理）
     menu_options = []
-    if user["role"] == "admin":
-        menu_options.extend(["📊 主管後台數據中心", "👥 帳號與權限管理"])
+    if is_super:
+        menu_options.append("📊 主管後台數據中心")
+    if is_mgr:
+        menu_options.append("📋 操台時數核對與匯出專頁")
+    if is_super:
+        menu_options.append("👥 帳號與權限管理")
+
     if user_dept in ["黃金部門", "跨部門(兩部門皆可填寫)"]:
         menu_options.append("📝 黃金部門 - 每日工作回報")
-    if user_dept in ["操台部門", "跨部門(兩部門皆可填寫)"]:
-        menu_options.append("🎛️ 操台部門 - 每日工作回報")
+    if user_dept in ["操台部門", "跨部門(兩部門皆可填寫)"] or (is_mgr and not is_super and user_dept == "操台部門"):
+        if "🎛️ 操台部門 - 每日工作回報" not in menu_options:
+            menu_options.append("🎛️ 操台部門 - 每日工作回報")
     menu_options.append("🔒 修改密碼")
         
     choice = st.sidebar.radio("功能選單", menu_options)
@@ -897,15 +1080,264 @@ else:
         st.query_params.clear()
         st.rerun()
 
+    # =========================================================================
+    # ---------------- 專頁：📋 操台時數核對與匯出專頁 (最高管理員 & 一般管理員共用) ----------------
+    # =========================================================================
+    if choice == "📋 操台時數核對與匯出專頁" and is_mgr:
+        curr_ym = get_tw_today().strftime("%Y-%m")
+        vh1, vh2 = st.columns([3.5, 1.2])
+        vh1.title("📋 操台時數核對、當月累加與匯出專頁")
+        with vh2:
+            st.write("")
+            if st.button("🔄 立即刷新操台最新數據", use_container_width=True):
+                clear_all_caches()
+                st.rerun()
+
+        st.caption("⏱️ **時數計算標準**：採「過 20 分鐘算半小時」自動進位（例如：`50分~1小時19分 = 1.0H`、`1小時20分~1小時49分 = 1.5H`）。前段交接紀錄僅留存備查，不重複計入總時數。")
+
+        # 管理員皆可在此直接新增直播台至下拉選單
+        render_stream_manager_box(user["name"], box_key="verify_page")
+
+        df_ct_raw = load_caotai_df()
+        all_streams_master = load_stream_list()
+
+        if df_ct_raw.empty:
+            st.info("目前尚無任何操台回報紀錄。")
+        else:
+            # 將每一筆操台回報展開為逐台獨立明細列（僅展開最終結算區，前段交接自動排除不重複計時）
+            flat_records = []
+            handover_logs = []
+            df_ct_sorted_asc = df_ct_raw.sort_values(by=["回報日期", "送出時間"], ascending=[True, True]).reset_index(drop=True)
+
+            for _, r in df_ct_sorted_asc.iterrows():
+                r_id = str(r.get("回報單號", ""))
+                r_date = normalize_date_str(r.get("回報日期", ""))
+                r_ym = r_date[:7]
+                reporter = str(r.get("姓名", "")).strip()
+                ho_txt = str(r.get("前段交接紀錄", "")).strip()
+                if ho_txt and ho_txt != "無":
+                    handover_logs.append({
+                        "回報日期": r_date, "月份": r_ym, "填表同仁": reporter,
+                        "前段交接明細(不計入總時數)": ho_txt, "回報單號": r_id
+                    })
+
+                sessions = parse_caotai_sessions_from_row(r)
+                for s_i, sess in enumerate(sessions):
+                    st_str, ed_str = sess["start"], sess["end"]
+                    cr_tag = "(跨日)" if sess["cross"] else ""
+                    time_range_str = f"{st_str}~{ed_str}{cr_tag}" if (st_str and ed_str) else str(r.get("操台時間", "")).strip()
+                    flat_records.append({
+                        "回報單號": r_id,
+                        "台序": s_i + 1,
+                        "月份": r_ym,
+                        "日期": r_date,
+                        "直播台名稱": sess["stream"],
+                        "時間區間": time_range_str,
+                        "開始時間": st_str,
+                        "結束時間": ed_str,
+                        "實際分鐘": sess["raw_min"],
+                        "時數(H)": sess["hours"],
+                        "操作人員": sess["operators"],
+                        "送出結算人": reporter
+                    })
+
+            df_flat = pd.DataFrame(flat_records)
+            avail_months = ["全部月份"] + sorted(list(set((df_flat["月份"].unique().tolist() if not df_flat.empty else []) + [curr_ym])), reverse=True)
+
+            # 四維度篩選器（月份預設當月、直播台、操作人員、特定日期）
+            st.markdown("### 🔍 篩選條件設定（可依月份、直播台、人員或日期個別篩選與匯出）")
+            vf1, vf2, vf3, vf4 = st.columns(4)
+            sel_v_ym = vf1.selectbox("📅 1. 選擇月份 (預設當月)", avail_months, index=avail_months.index(curr_ym), key="vf_ym")
+
+            df_ym_sub = df_flat[df_flat["月份"] == sel_v_ym].copy() if (not df_flat.empty and sel_v_ym != "全部月份") else df_flat.copy()
+
+            # 計算「同月份、同直播台」按日期先後的逐日累加時數！
+            if not df_ym_sub.empty:
+                df_ym_sub = df_ym_sub.sort_values(by=["日期", "開始時間", "直播台名稱"], ascending=[True, True, True]).reset_index(drop=True)
+                df_ym_sub["同台當月累計(H)"] = df_ym_sub.groupby(["月份", "直播台名稱"])["時數(H)"].cumsum().round(1)
+
+            stream_filter_opts = ["全部直播台"] + (sorted(df_ym_sub["直播台名稱"].unique().tolist()) if not df_ym_sub.empty else [])
+            sel_v_stream = vf2.selectbox("🎥 2. 篩選直播台", stream_filter_opts, key="vf_st")
+
+            # 整理所有出現過的操作人員名單（支援多人頓號拆解搜尋）
+            op_names_set = set()
+            if not df_ym_sub.empty:
+                for op_str in df_ym_sub["操作人員"]:
+                    for part in re.split(r'[、,，/\s]+', str(op_str)):
+                        if part.strip():
+                            op_names_set.add(part.strip())
+            op_filter_opts = ["全部人員"] + sorted(list(op_names_set))
+            sel_v_op = vf3.selectbox("👤 3. 篩選操作人員", op_filter_opts, key="vf_op")
+
+            date_filter_opts = ["全部日期"] + (sorted(df_ym_sub["日期"].unique().tolist(), reverse=True) if not df_ym_sub.empty else [])
+            sel_v_date = vf4.selectbox("📆 4. 篩選特定日期", date_filter_opts, key="vf_dt")
+
+            # 套用篩選
+            df_v_show = df_ym_sub.copy()
+            if not df_v_show.empty:
+                if sel_v_stream != "全部直播台":
+                    df_v_show = df_v_show[df_v_show["直播台名稱"] == sel_v_stream]
+                if sel_v_op != "全部人員":
+                    df_v_show = df_v_show[df_v_show["操作人員"].apply(lambda x: sel_v_op in [p.strip() for p in re.split(r'[、,，/\s]+', str(x))])]
+                if sel_v_date != "全部日期":
+                    df_v_show = df_v_show[df_v_show["日期"] == sel_v_date]
+
+            st.divider()
+            if df_v_show.empty:
+                st.info(f"📅 在目前篩選條件（{sel_v_ym} / {sel_v_stream} / {sel_v_op} / {sel_v_date}）下尚無最終結算操台紀錄。")
+            else:
+                vk1, vk2, vk3, vk4 = st.columns(4)
+                vk1.metric("🎬 篩選場次總筆數", f"{len(df_v_show)} 場")
+                vk2.metric("⏱️ 篩選區間總操台時數", f"{format_hours_clean(df_v_show['時數(H)'].sum())} H")
+                vk3.metric("🎥 涉及直播台數量", f"{df_v_show['直播台名稱'].nunique()} 台")
+                vk4.metric("📅 涵蓋天數", f"{df_v_show['日期'].nunique()} 天")
+
+                # 1. 各直播台當月累加時數總表
+                st.subheader(f"📊 各直播台【{sel_v_ym}】累加總時數彙整表")
+                stream_sum_df = df_v_show.groupby("直播台名稱", as_index=False).agg(
+                    開播場次數=("回報單號", "count"),
+                    當月累加總時數_H=("時數(H)", lambda x: round(x.sum(), 1)),
+                    參與操作人員=("操作人員", lambda x: "、".join(sorted(set(p.strip() for raw in x for p in re.split(r'[、,，/]+', str(raw)) if p.strip()))))
+                ).sort_values(by=["當月累加總時數_H", "直播台名稱"], ascending=[False, True]).reset_index(drop=True)
+                st.dataframe(stream_sum_df, use_container_width=True)
+
+                # 2. 逐日逐場操台明細表（含同台當月累加時數）
+                st.subheader("📋 每日操台時數明細表（含同直播台當月逐日累加）")
+                df_v_display = df_v_show[[
+                    "日期", "時間區間", "實際分鐘", "時數(H)", "同台當月累計(H)", "直播台名稱", "操作人員", "送出結算人"
+                ]].sort_values(by=["日期", "直播台名稱", "時間區間"], ascending=[True, True, True]).reset_index(drop=True)
+                st.dataframe(df_v_display, use_container_width=True)
+
+                # 3. 匯出 Excel (.xlsx) 與 純文字 (.txt) 報表
+                st.subheader("📥 一鍵導出對帳報表（支援 Excel 與 TXT 格式）")
+                # 產生乾淨對齊的 TXT 文字內容（依日期與直播台清楚排列，並附各台當月累加總計）
+                txt_lines = [
+                    f"================ 操台時數彙整報表 ({sel_v_ym}) ================",
+                    f"篩選條件：直播台={sel_v_stream} ｜ 操作人員={sel_v_op} ｜ 日期={sel_v_date}",
+                    f"總計場次：{len(df_v_display)} 場 ｜ 區間總計時數：{format_hours_clean(df_v_display['時數(H)'].sum())}H",
+                    "--------------------------------------------------------------",
+                    "【一、各直播台當月累加總時數】"
+                ]
+                for _, sr in stream_sum_df.iterrows():
+                    txt_lines.append(f"▪ {sr['直播台名稱']}：共 {format_hours_clean(sr['當月累加總時數_H'])}H ({sr['開播場次數']}場) ｜ 操作人員：{sr['參與操作人員']}")
+                txt_lines.append("\n--------------------------------------------------------------")
+                txt_lines.append("【二、每日操台明細（日期 ｜ 時間區間 ｜ 幾H ｜ 直播台 ｜ 操作人員 ｜ 當月同台累計）】")
+                for _, dr in df_v_display.iterrows():
+                    h_s = f"{format_hours_clean(dr['時數(H)'])}H"
+                    cum_s = f"累計:{format_hours_clean(dr['同台當月累計(H)'])}H"
+                    txt_lines.append(f"{dr['日期']} ｜ {dr['時間區間']} ｜ {h_s} ｜ {dr['直播台名稱']} ｜ 操作：{dr['操作人員']} ({cum_s})")
+                txt_content = "\n".join(txt_lines)
+
+                # 產生美化版 Excel
+                v_excel_buf = io.BytesIO()
+                with pd.ExcelWriter(v_excel_buf, engine="openpyxl") as writer:
+                    df_v_display.to_excel(writer, index=False, sheet_name="1_每日操台時數明細")
+                    stream_sum_df.to_excel(writer, index=False, sheet_name="2_各直播台當月累加總表")
+                    if handover_logs:
+                        pd.DataFrame(handover_logs).to_excel(writer, index=False, sheet_name="3_前段交接備查紀錄(不計總時數)")
+                    style_excel_File(writer)
+
+                file_tag = f"{sel_v_ym}_{sel_v_stream}_{sel_v_op}".replace("全部月份", "ALL").replace("全部直播台", "ALL").replace("全部人員", "ALL")
+                dl_b1, dl_b2 = st.columns(2)
+                dl_b1.download_button(
+                    label="📊 下載【操台時數與累加總表】Excel (.xlsx)",
+                    data=v_excel_buf.getvalue(),
+                    file_name=f"Caotai_Hours_{file_tag}.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    type="primary",
+                    use_container_width=True
+                )
+                dl_b2.download_button(
+                    label="📄 下載【操台時數對帳單】純文字檔 (.txt)",
+                    data=txt_content.encode("utf-8-sig"),
+                    file_name=f"Caotai_Hours_{file_tag}.txt",
+                    mime="text/plain",
+                    use_container_width=True
+                )
+
+                with st.expander("👁️ 預覽 / 直接複製 TXT 文字格式內容"):
+                    st.code(txt_content, language="text")
+
+                # 4. 管理員逐筆核對與原地修改區（支援修改日期、直播台下拉重選、起訖時間重選自動按20分規則重算、修改操作人員）
+                st.divider()
+                st.subheader("✏️ 管理員逐筆核對與原地修改（修改後自動依 20 分鐘規則重算時數與累加）")
+                unique_rids = df_v_show.sort_values(by="日期", ascending=False)["回報單號"].unique().tolist()
+                st.caption(f"以下列出符合篩選條件的 **{len(unique_rids)}** 張原始回報單，點開即可直接核對修改操台時間、直播台名稱與參與人員：")
+
+                for u_rid in unique_rids[:50]:
+                    orig_rows = df_ct_raw[df_ct_raw["回報單號"] == u_rid]
+                    if orig_rows.empty:
+                        continue
+                    orig_row = orig_rows.iloc[0]
+                    curr_sessions = parse_caotai_sessions_from_row(orig_row)
+                    is_v_open = (st.session_state.verify_edit_id == u_rid)
+                    s_preview = " / ".join([f"{s['stream']} {s['start']}~{s['end']}({format_hours_clean(s['hours'])}H) [{s['operators']}]" for s in curr_sessions])
+                    card_hdr = f"📅 {orig_row.get('回報日期','')} ｜ 結算送出人：{orig_row.get('姓名','')} ｜ 🎬 {s_preview}"
+
+                    with st.expander(card_hdr, expanded=is_v_open):
+                        with st.form(key=f"verify_mod_form_{u_rid}"):
+                            vm_date = st.date_input("📅 歸屬日期", parse_date_safe(orig_row.get("回報日期", "")), key=f"vmd_{u_rid}")
+                            edited_sessions = []
+                            for s_idx, s_item in enumerate(curr_sessions):
+                                st.markdown(f"**🎬 第 {s_idx+1} 台核對修正**")
+                                vc1, vc2, vc3, vc4 = st.columns([2.2, 1.3, 1.3, 2.0])
+                                curr_sn = s_item["stream"]
+                                s_opts = all_streams_master if curr_sn in all_streams_master else ([curr_sn] + all_streams_master if curr_sn else all_streams_master)
+                                e_sn = vc1.selectbox(f"直播台名稱 #{s_idx+1}", s_opts, index=s_opts.index(curr_sn) if curr_sn in s_opts else 0, key=f"vmsn_{u_rid}_{s_idx}")
+                                e_st = vc2.time_input(f"開始時間 #{s_idx+1}", parse_time_safe(s_item["start"] or "19:00", datetime.time(19, 0)), step=60, key=f"vmst_{u_rid}_{s_idx}")
+                                e_ed = vc3.time_input(f"結束時間 #{s_idx+1}", parse_time_safe(s_item["end"] or "22:00", datetime.time(22, 0)), step=60, key=f"vmed_{u_rid}_{s_idx}")
+                                e_op = vc4.text_input(f"操作/參與人員 #{s_idx+1}", value=s_item["operators"], key=f"vmop_{u_rid}_{s_idx}")
+                                edited_sessions.append((e_sn, e_st, e_ed, e_op))
+
+                            if st.form_submit_button("💾 確認無誤，儲存核對修改並重算時數", type="primary", use_container_width=True):
+                                new_sess_list = []
+                                for e_sn, e_st, e_ed, e_op in edited_sessions:
+                                    rm = calc_minutes(e_st, e_ed)
+                                    rh = calc_op_hours_20min_rule(rm)
+                                    new_sess_list.append({
+                                        "stream": e_sn,
+                                        "start": e_st.strftime("%H:%M"),
+                                        "end": e_ed.strftime("%H:%M"),
+                                        "cross": (e_ed < e_st),
+                                        "raw_min": int(round(rm)),
+                                        "hours": rh,
+                                        "operators": e_op.strip() or orig_row.get("姓名", "")
+                                    })
+                                opt_sum_txt, names_sum_txt, tot_op_h = build_op_time_summary_from_sessions(new_sess_list)
+                                upd_d = dict(orig_row)
+                                upd_d.update({
+                                    "回報日期": normalize_date_str(vm_date),
+                                    "直播台名稱": names_sum_txt,
+                                    "操台時間": opt_sum_txt,
+                                    "操台時數(小時)": tot_op_h,
+                                    "操台結構JSON": json.dumps(new_sess_list, ensure_ascii=False)
+                                })
+                                write_dict_to_sheet(ws_caotai, CAOTAI_HEADERS, upd_d, target_report_id=u_rid)
+                                clear_all_caches()
+                                st.success("✅ 已成功儲存核對結果並重新計算時數！")
+                                time.sleep(0.4)
+                                st.rerun()
+
+            # 5. 前段交接備查紀錄專區（不計入總時數）
+            if handover_logs:
+                st.divider()
+                with st.expander(f"🤝 檢視【前段交接紀錄（不重複計入直播台總時數）】共 {len(handover_logs)} 筆"):
+                    df_ho = pd.DataFrame(handover_logs)
+                    if sel_v_ym != "全部月份":
+                        df_ho = df_ho[df_ho["月份"] == sel_v_ym]
+                    st.dataframe(df_ho.sort_values(by="回報日期", ascending=False), use_container_width=True)
+
+    # =========================================================================
     # ---------------- 功能 A1：黃金部門 - 每日工作回報 ----------------
-    if choice == "📝 黃金部門 - 每日工作回報":
+    # =========================================================================
+    elif choice == "📝 黃金部門 - 每日工作回報":
         st.title("✨ 黃金部門 - 每日工作回報單")
         if st.session_state.submit_success_msg:
             st.balloons()
             st.success(st.session_state.submit_success_msg)
             st.session_state.submit_success_msg = ""
 
-        st.info(f"📌 填表人：**{user['name']}** ｜ ⏱️ 系統將自動計算您的當日上班時數與包貨效率（若跨日下班亦會自動辨識換算）！")
+        st.info(f"📌 填表人：**{user['name']}** ｜ ⏱️ 系統將自動計算您的當日上班時數與包貨效率！")
         fv = st.session_state.form_ver
         
         st.markdown("### 📌 步驟一：請先勾選今日有執行的作業項目")
@@ -967,12 +1399,10 @@ else:
         if has_8d:
             st.divider()
             st.markdown("#### 📄 重大異常 8D 報告檔案上傳")
-            uploaded_8d = st.file_uploader("請上傳填妥之 8D 檔案 (支援圖片截圖、Excel、Word、PDF)", type=["png", "jpg", "jpeg", "xlsx", "xls", "docx", "doc", "pdf"], key=f"g_8d_{fv}")
+            uploaded_8d = st.file_uploader("請上傳填妥之 8D 檔案", type=["png", "jpg", "jpeg", "xlsx", "xls", "docx", "doc", "pdf"], key=f"g_8d_{fv}")
 
         st.divider()
         st.markdown("#### 三、 📝 今日處理事項明細")
-        st.caption("請填寫幾點幾分到幾點幾分做了哪些事（空白未填的列會自動忽略，正上方與正下方皆可隨時增減列數）")
-
         gt_b1, gt_b2, _ = st.columns([1.5, 1.5, 4])
         if gt_b1.button(f"➕ 新增一列處理事項 (目前 {st.session_state.task_rows} 列)", key="g_add_top", use_container_width=True):
             st.session_state.task_rows += 1; st.rerun()
@@ -1010,7 +1440,7 @@ else:
                 st.error("❌ 請至少填寫一條「今日處理事項」！")
             else:
                 try:
-                    with st.spinner("🚀 正在安全壓縮附件並傳送您的回報資料..."):
+                    with st.spinner("🚀 正在安全傳送您的回報資料..."):
                         file_8d_name, file_8d_b64 = "", ""
                         if has_8d and uploaded_8d is not None:
                             file_8d_name, file_8d_b64 = compress_uploaded_files_for_sheet([{"prefix": "", "file": uploaded_8d}])
@@ -1075,7 +1505,9 @@ else:
                             if st.button("🗑️ 撤回刪除", key=f"self_del_{m_id}", use_container_width=True):
                                 st.session_state.confirm_del_id = f"self_{m_id}"; st.rerun()
 
-    # ---------------- 功能 A2：操台部門 - 每日工作回報 ----------------
+    # =========================================================================
+    # ---------------- 功能 A2：操台部門 - 每日工作回報 (下拉式直播台、時間選取器、前段交接防重複累加) ----------------
+    # =========================================================================
     elif choice == "🎛️ 操台部門 - 每日工作回報":
         st.title("🎛️ 操台部門 - 每日工作回報單")
         if st.session_state.submit_success_msg:
@@ -1083,15 +1515,26 @@ else:
             st.success(st.session_state.submit_success_msg)
             st.session_state.submit_success_msg = ""
 
-        st.info(f"📌 填表人：**{user['name']}** ｜ ⏱️ 支援**今日有無操台切換**、**多段班／跨日計時**，以及**找照片／驗證照片／系統改名／生成驗證照**效率自動換算！")
+        st.info(
+            f"📌 填表人：**{user['name']}** ｜ ⏱️ **重要規則提醒**：\n"
+            f"1. **操台時數採選單選取（過 20 分鐘算半小時）**：如 `50分~1小時19分 = 1H`、`1小時20分~1小時49分 = 1.5H`。\n"
+            f"2. **多人接手同一台防重複累加**：請統一由**【最後一位收尾下播的同仁】**在最終結算區送出整場總時間並備註所有參與接手人員；若您是**前段先交接給別人**的同仁，請勾選上方**『🤝 我有前段交接給他人收尾的直播台』**填寫（僅留紀錄，不會重複計入直播台總時數）！"
+        )
+
+        # 若登入者為管理員（含一般管理員與最高管理員），可直接在此新增直播台至下拉選單
+        if is_mgr:
+            render_stream_manager_box(user["name"], box_key="report_page")
+
+        stream_dropdown_list = ["請選擇直播台..."] + load_stream_list()
         fv = st.session_state.form_ver
         
-        st.markdown("### 📌 步驟一：請先勾選今日作業狀態（若今日無上播操台，取消勾選『今日有上播操台』即可免填直播台資料！）")
-        ct_chk0, ct_chk1, ct_chk2, ct_chk3 = st.columns(4)
-        ct_has_stream_chk = ct_chk0.checkbox("🎛️ 今日有上播操台", value=True, key=f"ct_hst_{fv}")
-        ct_has_other_chk = ct_chk1.checkbox("🛠️ 今日有操台外處理事項", value=True, key=f"ct_ho_{fv}")
-        ct_has_comp_chk = ct_chk2.checkbox("🚨 今日直播中有客訴", value=False, key=f"ct_hc_{fv}")
-        ct_has_8d_chk = ct_chk3.checkbox("📄 重大異常需附 8D 檔案", value=False, key=f"ct_h8d_{fv}")
+        st.markdown("### 📌 步驟一：請勾選今日作業狀態")
+        ct_chk0, ct_chk_ho, ct_chk1, ct_chk2, ct_chk3 = st.columns([1.2, 1.6, 1.3, 1.1, 1.2])
+        ct_has_stream_chk = ct_chk0.checkbox("🎛️ 今日有最終結算操台", value=True, key=f"ct_hst_{fv}", help="由您獨立操完或由您最後一位收尾下播的直播台請打勾")
+        ct_has_handover_chk = ct_chk_ho.checkbox("🤝 我有前段交接給他人收尾的台", value=False, key=f"ct_hho_{fv}", help="您只操前段、後續交給別人收尾送出的台請勾此項（不重複計入總時數）")
+        ct_has_other_chk = ct_chk1.checkbox("🛠️ 今日有操台外事項", value=True, key=f"ct_ho_{fv}")
+        ct_has_comp_chk = ct_chk2.checkbox("🚨 直播中有客訴", value=False, key=f"ct_hc_{fv}")
+        ct_has_8d_chk = ct_chk3.checkbox("📄 需附 8D 檔案", value=False, key=f"ct_h8d_{fv}")
 
         st.divider()
         st.markdown("### 📝 步驟二：填寫今日工作內容")
@@ -1103,8 +1546,6 @@ else:
         with ct_col2:
             ct_device = st.text_input("📱 工作機或賴名稱 *", placeholder="遠端人員無工作機填寫私人賴名稱", key=f"ct_dev_{fv}")
             st.caption("遠端人員無工作機填寫私人賴名稱")
-
-        st.caption("⚠️ 上下班時間不可湊整，請務必與打卡紙上相同（遠端人員請務必與上下機時間相同；若跨日到凌晨如 `20:00 ~ 02:30` 直接選時間即可！）")
 
         shift_entries = []
         preview_total_min = 0.0
@@ -1139,12 +1580,12 @@ else:
         if st.session_state.ct_shift_rows > 1:
             sh_b3.markdown(f"👉 **今日共 {st.session_state.ct_shift_rows} 段班，合計上班總工時：`{round(preview_total_min/60.0, 2)}` 小時**")
 
-        # 二、動態多台直播操台數據與需求紀錄
+        # 二 A、最終結算操台區（由獨立操作或最後一位收尾同仁填寫，正式計入總數據）
         stream_entries = []
         if ct_has_stream_chk:
             st.divider()
-            st.markdown("#### 二、 直播操台數據與需求紀錄（可依實際操台數量往下新增直播台）")
-            st.caption("💡 只要輸入『直播台名稱』並按 Enter，右方『總留言量、總點讚、總分享』前方就會自動帶出該直播台名稱，您只需填寫數字（如：8553-523-325）即可！")
+            st.markdown("#### 二、 🎬 直播操台最終結算紀錄（獨立完成或由『最後一位收尾同仁』送出，正式計入總時數）")
+            st.caption("💡 請直接從下拉選單搜尋選取直播台（可打字快搜）；若有多人接手同一台，請選取『整場完整開播～下播時間』並在參與人員欄填寫所有接手同仁姓名！")
 
             st_top_b1, st_top_b2, _ = st.columns([1.8, 1.4, 3.8])
             if st_top_b1.button(f"➕ 新增一台直播台 (目前共 {st.session_state.ct_stream_rows} 台)", key="st_add_top", use_container_width=True):
@@ -1154,30 +1595,44 @@ else:
 
             for s_idx in range(st.session_state.ct_stream_rows):
                 with st.container(border=True):
-                    st.markdown(f"##### 🎬 第 {s_idx + 1} 台直播操台紀錄")
-                    sc1, sc2 = st.columns(2)
-                    s_name = sc1.text_input(f"🎥 直播台名稱 #{s_idx+1} *", placeholder="請輸入直播台名稱（例如：廣天）", key=f"ct_sn_{fv}_{s_idx}")
+                    st.markdown(f"##### 🎬 第 {s_idx + 1} 台直播操台結算紀錄")
+                    sc1, sc2, sc3 = st.columns([2.2, 2.2, 2.0])
+                    sel_sn = sc1.selectbox(f"🎥 選擇直播台名稱 #{s_idx+1} *", stream_dropdown_list, index=0, key=f"ct_sn_{fv}_{s_idx}")
+                    actual_sn = "" if sel_sn == "請選擇直播台..." else sel_sn
                     s_url = sc2.text_input(f"🔗 直播台粉專網址 #{s_idx+1} *", placeholder="請貼上該直播台對應粉專網址", key=f"ct_fu_{fv}_{s_idx}")
+                    s_ops = sc3.text_input(
+                        f"👤 操作／所有參與接手人員姓名 #{s_idx+1} *",
+                        value=user["name"],
+                        placeholder="多人接手請用頓號分隔，如：王小明、李小華",
+                        key=f"ct_ops_{fv}_{s_idx}"
+                    )
 
-                    mc1, mc2 = st.columns(2)
-                    with mc1:
-                        s_opt = st.text_input(f"⏱️ 操台時間 #{s_idx+1} *", placeholder="格式範例：21:06-23:33(2.5H)", key=f"ct_opt_{fv}_{s_idx}")
-                        st.caption("格式範例：21:06-23:33(2.5H)")
-                    with mc2:
-                        prefix_title = f"【{s_name.strip()}】" if s_name.strip() else f"#{s_idx+1}"
-                        st.markdown(f"<div style='font-size:14px; margin-bottom:4px;'>📊 {prefix_title} 總留言量、總點讚、總分享 *</div>", unsafe_allow_html=True)
-                        p_col1, p_col2 = st.columns([1.3, 3.2])
-                        p_col1.text_input("前綴", value=f"{s_name.strip()} -" if s_name.strip() else "(先填台名) -", disabled=True, label_visibility="collapsed", key=f"ct_mp_{fv}_{s_idx}")
-                        s_met_nums = p_col2.text_input("數據", placeholder="只需填數字，例如：8553-523-325", label_visibility="collapsed", key=f"ct_met_{fv}_{s_idx}")
-                        st.caption(f"自動組合為：{s_name.strip() or '直播台'}-{s_met_nums.strip() or '留言-點讚-分享'}")
+                    mc1, mc2, mc3, mc4 = st.columns([1.3, 1.3, 1.8, 2.6])
+                    s_op_start = mc1.time_input(f"⏱️ 操台開始 #{s_idx+1} *", datetime.time(19, 0), step=60, key=f"ct_opst_{fv}_{s_idx}")
+                    s_op_end = mc2.time_input(f"⏱️ 操台結束 #{s_idx+1} *", datetime.time(22, 0), step=60, key=f"ct_oped_{fv}_{s_idx}")
+                    s_raw_min = calc_minutes(s_op_start, s_op_end)
+                    s_calc_h = calc_op_hours_20min_rule(s_raw_min)
+                    s_is_cross = (s_op_end < s_op_start)
+                    with mc3:
+                        st.write("")
+                        cr_note = "🌙跨日｜" if s_is_cross else ""
+                        st.success(f"{cr_note}{int(s_raw_min)}分 ➔ **{format_hours_clean(s_calc_h)} H**")
+                    with mc4:
+                        prefix_title = f"【{actual_sn}】" if actual_sn else f"#{s_idx+1}"
+                        st.markdown(f"<div style='font-size:14px; margin-bottom:4px;'>📊 {prefix_title} 總留言、點讚、分享 *</div>", unsafe_allow_html=True)
+                        p_col1, p_col2 = st.columns([1.2, 2.5])
+                        p_col1.text_input("前綴", value=f"{actual_sn} -" if actual_sn else "(先選台) -", disabled=True, label_visibility="collapsed", key=f"ct_mp_{fv}_{s_idx}")
+                        s_met_nums = p_col2.text_input("數據", placeholder="填數字如：8553-523-325", label_visibility="collapsed", key=f"ct_met_{fv}_{s_idx}")
 
-                    s_req = st.text_area(f"📋 直播需求 #{s_idx+1} *", placeholder="請詳細說明該台直播需求，禁止只打加單關鍵字反饋互動...", height=80, key=f"ct_req_{fv}_{s_idx}")
-                    s_img = st.file_uploader(f"📸 附上【{s_name.strip() or f'第 {s_idx+1} 台'}】直播需求調整截圖 (選填，系統將自動壓縮圖片)", type=["png", "jpg", "jpeg", "pdf"], key=f"ct_rimg_{fv}_{s_idx}")
-                    s_rmet = st.text_area(f"✅ 直播需求是否達成 #{s_idx+1} *", placeholder="請依上題所述需求詳細說明，如未達成請詳述原因...", height=70, key=f"ct_rmet_{fv}_{s_idx}")
+                    s_req = st.text_area(f"📋 直播需求 #{s_idx+1} *", placeholder="請詳細說明該台直播需求，禁止只打加單關鍵字反饋互動...", height=75, key=f"ct_req_{fv}_{s_idx}")
+                    s_img = st.file_uploader(f"📸 附上【{actual_sn or f'第 {s_idx+1} 台'}】直播需求調整截圖 (選填)", type=["png", "jpg", "jpeg", "pdf"], key=f"ct_rimg_{fv}_{s_idx}")
+                    s_rmet = st.text_area(f"✅ 直播需求是否達成 #{s_idx+1} *", placeholder="請依上題所述需求詳細說明，如未達成請詳述原因...", height=65, key=f"ct_rmet_{fv}_{s_idx}")
 
                     stream_entries.append({
-                        "idx": s_idx + 1, "name": s_name.strip(), "url": s_url.strip(),
-                        "opt": s_opt.strip(), "met_nums": s_met_nums.strip(),
+                        "idx": s_idx + 1, "name": actual_sn, "url": s_url.strip(),
+                        "op_start": s_op_start, "op_end": s_op_end, "is_cross": s_is_cross,
+                        "raw_min": int(round(s_raw_min)), "calc_h": s_calc_h,
+                        "operators": s_ops.strip(), "met_nums": s_met_nums.strip(),
                         "req": s_req.strip(), "img": s_img, "rmet": s_rmet.strip()
                     })
 
@@ -1186,9 +1641,37 @@ else:
                 st.session_state.ct_stream_rows += 1; st.rerun()
             if st_bot_b2.button("➖ 移除最後一台直播台", key="st_sub_bot", disabled=(st.session_state.ct_stream_rows <= 1), use_container_width=True):
                 st.session_state.ct_stream_rows = max(1, st.session_state.ct_stream_rows - 1); st.rerun()
-        else:
+
+        # 二 B、前段交接紀錄區（僅供前段人員留底備查，不匯入總時數避免重複累加！）
+        handover_entries = []
+        if ct_has_handover_chk:
             st.divider()
-            st.info("ℹ️ 您已取消勾選「今日有上播操台」，本次回報將標記為**【當日無操台（純行政／操台外支援）】**，無須填寫直播台欄位！")
+            st.markdown("#### 🤝 前段交接操台紀錄區（僅留存個人交接紀錄，**不會重複計入直播台總時數**）")
+            st.warning("⚠️ 此區專供「操前半段、後續交接給其他同仁收尾下播」的人員填寫！整場直播的總時數與最終數據，請統一由**最後一位收尾同仁**在上方最終結算區送出。")
+
+            ho_b1, ho_b2, _ = st.columns([1.8, 1.4, 3.8])
+            if ho_b1.button(f"➕ 新增一筆前段交接台 (目前 {st.session_state.ct_handover_rows} 筆)", key="ho_add_btn", use_container_width=True):
+                st.session_state.ct_handover_rows += 1; st.rerun()
+            if ho_b2.button("➖ 移除最後一筆交接", key="ho_sub_btn", disabled=(st.session_state.ct_handover_rows <= 1), use_container_width=True):
+                st.session_state.ct_handover_rows = max(1, st.session_state.ct_handover_rows - 1); st.rerun()
+
+            for h_i in range(st.session_state.ct_handover_rows):
+                with st.container(border=True):
+                    hc1, hc2, hc3, hc4 = st.columns([2.2, 1.2, 1.2, 2.2])
+                    h_sn_sel = hc1.selectbox(f"🎥 交接直播台名稱 #{h_i+1} *", stream_dropdown_list, index=0, key=f"ho_sn_{fv}_{h_i}")
+                    h_sn = "" if h_sn_sel == "請選擇直播台..." else h_sn_sel
+                    h_st = hc2.time_input(f"您開始操台 #{h_i+1}", datetime.time(19, 0), step=60, key=f"ho_st_{fv}_{h_i}")
+                    h_ed = hc3.time_input(f"您交接離開 #{h_i+1}", datetime.time(21, 0), step=60, key=f"ho_ed_{fv}_{h_i}")
+                    h_next = hc4.text_input(f"👉 後續接手收尾同仁姓名 #{h_i+1} *", placeholder="例如：交接給 林義振 收尾送出", key=f"ho_nx_{fv}_{h_i}")
+                    h_note = st.text_input(f"📝 前段交接狀況備註 #{h_i+1} (選填)", placeholder="可簡述交接時段狀況或注意事項...", key=f"ho_nt_{fv}_{h_i}")
+                    handover_entries.append({
+                        "idx": h_i + 1, "stream": h_sn, "start": h_st, "end": h_ed,
+                        "next_person": h_next.strip(), "note": h_note.strip()
+                    })
+
+        if not ct_has_stream_chk and not ct_has_handover_chk:
+            st.divider()
+            st.info("ℹ️ 您未勾選操台項目，本次回報將標記為**【當日無操台（純行政／操台外支援）】**。")
 
         # 三、客訴與 8D
         ct_c_who = ct_c_where = ct_c_when = ct_c_what = ct_c_why = ct_c_how = ""
@@ -1197,73 +1680,56 @@ else:
             st.markdown("#### 三、 🚨 直播中客訴 5W1H 詳細回報（有客訴必填）")
             cw1, cw2, cw3 = st.columns(3)
             ct_c_who = cw1.text_input("1. 【Who】操台人員姓名 *", value=user["name"], key=f"ct_cwho_{fv}")
-            ct_c_where = cw2.text_input("2. 【Where】直播台名稱 *", value="、".join([e["name"] for e in stream_entries if e["name"]]), key=f"ct_cwhere_{fv}")
+            ct_c_where_sel = cw2.selectbox("2. 【Where】發生客訴之直播台 *", stream_dropdown_list, index=0, key=f"ct_cwhere_{fv}")
+            ct_c_where = "" if ct_c_where_sel == "請選擇直播台..." else ct_c_where_sel
             ct_c_when = cw3.text_input("3. 【When】發生時間點 (幾點幾分在賴群組反映) *", placeholder="例如：21:35 在賴群組反映", key=f"ct_cwhen_{fv}")
-            ct_c_what = st.text_area("4. 【What】客訴問題詳情（客人反應什麼問題／當下發生什麼事） *", height=75, key=f"ct_cwhat_{fv}")
-            ct_c_why = st.text_area("5. 【Why】客訴背後原因分析（為何會發生此狀況） *", height=75, key=f"ct_cwhy_{fv}")
+            ct_c_what = st.text_area("4. 【What】客訴問題詳情 *", height=75, key=f"ct_cwhat_{fv}")
+            ct_c_why = st.text_area("5. 【Why】客訴背後原因分析 *", height=75, key=f"ct_cwhy_{fv}")
             ct_c_how = st.text_area("6. 【How】當下處理方式 ／ 是否已處理完成 ／ 最終處理結果與未來改善 *", height=75, key=f"ct_chow_{fv}")
 
         ct_uploaded_8d = None
         if ct_has_8d_chk:
             st.divider()
             st.markdown("#### 📄 重大異常 8D 報告檔案上傳")
-            ct_uploaded_8d = st.file_uploader("請上傳填妥之 8D 檔案 (支援圖片截圖、Excel、Word、PDF)", type=["png", "jpg", "jpeg", "xlsx", "xls", "docx", "doc", "pdf"], key=f"ct_u8d_{fv}")
+            ct_uploaded_8d = st.file_uploader("請上傳填妥之 8D 檔案", type=["png", "jpg", "jpeg", "xlsx", "xls", "docx", "doc", "pdf"], key=f"ct_u8d_{fv}")
 
         # 四、操台外處理事項明細 ＋ 4 大定量作業選填統計
         ct_raw_tasks_inputs = []
-        find_p_cnt, find_p_min = 0, 0
-        ver_p_cnt, ver_p_min = 0, 0
-        ren_cnt, ren_min = 0, 0
-        gen_p_cnt, gen_p_min = 0, 0
+        find_p_cnt = find_p_min = ver_p_cnt = ver_p_min = ren_cnt = ren_min = gen_p_cnt = gen_p_min = 0
 
         if ct_has_other_chk:
             st.divider()
             st.markdown("#### 四、 🛠️ 操台外處理事項明細 ＆ 專項效率統計")
-            
             with st.container(border=True):
                 st.markdown("##### 📊 專項作業數量與耗時統計（選填，今日有執行該項目再填數字，無則維持 0 即可）")
-                
                 ph_c1, ph_c2, ph_c3 = st.columns([1.5, 1.5, 2.2])
                 find_p_cnt = ph_c1.number_input("🖼️ 找照片數量 (張)", min_value=0, value=0, step=1, key=f"ct_fpc_{fv}")
                 find_p_min = ph_c2.number_input("⏱️ 找照片花費時間 (分鐘)", min_value=0, value=0, step=5, key=f"ct_fpm_{fv}")
                 with ph_c3:
                     st.write("")
-                    if find_p_cnt > 0 and find_p_min > 0:
-                        st.success(f"⚡ 找照片效率：**{round(find_p_cnt / (find_p_min / 60.0), 1)} 張 / 小時**")
-                    else:
-                        st.caption("（選填：同時填寫張數與分鐘數自動算時速）")
+                    if find_p_cnt > 0 and find_p_min > 0: st.success(f"⚡ 找照片效率：**{round(find_p_cnt / (find_p_min / 60.0), 1)} 張 / 小時**")
 
                 pv_c1, pv_c2, pv_c3 = st.columns([1.5, 1.5, 2.2])
                 ver_p_cnt = pv_c1.number_input("✅ 驗證照片數量 (張)", min_value=0, value=0, step=1, key=f"ct_vpc_{fv}")
                 ver_p_min = pv_c2.number_input("⏱️ 驗證照片花費時間 (分鐘)", min_value=0, value=0, step=5, key=f"ct_vpm_{fv}")
                 with pv_c3:
                     st.write("")
-                    if ver_p_cnt > 0 and ver_p_min > 0:
-                        st.success(f"⚡ 驗證照片效率：**{round(ver_p_cnt / (ver_p_min / 60.0), 1)} 張 / 小時**")
-                    else:
-                        st.caption("（選填：同時填寫張數與分鐘數自動算時速）")
+                    if ver_p_cnt > 0 and ver_p_min > 0: st.success(f"⚡ 驗證照片效率：**{round(ver_p_cnt / (ver_p_min / 60.0), 1)} 張 / 小時**")
 
                 pr_c1, pr_c2, pr_c3 = st.columns([1.5, 1.5, 2.2])
                 ren_cnt = pr_c1.number_input("✏️ 系統改名數量 (隻)", min_value=0, value=0, step=1, key=f"ct_rc_{fv}")
                 ren_min = pr_c2.number_input("⏱️ 系統改名花費時間 (分鐘)", min_value=0, value=0, step=5, key=f"ct_rm_{fv}")
                 with pr_c3:
                     st.write("")
-                    if ren_cnt > 0 and ren_min > 0:
-                        st.success(f"⚡ 系統改名效率：**{round(ren_cnt / (ren_min / 60.0), 1)} 隻 / 小時**")
-                    else:
-                        st.caption("（選填：同時填寫隻數與分鐘數自動算時速）")
+                    if ren_cnt > 0 and ren_min > 0: st.success(f"⚡ 系統改名效率：**{round(ren_cnt / (ren_min / 60.0), 1)} 隻 / 小時**")
 
                 pg_c1, pg_c2, pg_c3 = st.columns([1.5, 1.5, 2.2])
                 gen_p_cnt = pg_c1.number_input("🤖 生成驗證照片數量 (張)", min_value=0, value=0, step=1, key=f"ct_gpc_{fv}")
                 gen_p_min = pg_c2.number_input("⏱️ 生成驗證照片花費時間 (分鐘)", min_value=0, value=0, step=5, key=f"ct_gpm_{fv}")
                 with pg_c3:
                     st.write("")
-                    if gen_p_cnt > 0 and gen_p_min > 0:
-                        st.success(f"⚡ 生成驗證照效率：**{round(gen_p_cnt / (gen_p_min / 60.0), 1)} 張 / 小時**")
-                    else:
-                        st.caption("（選填：同時填寫張數與分鐘數自動算時速）")
+                    if gen_p_cnt > 0 and gen_p_min > 0: st.success(f"⚡ 生成驗證照效率：**{round(gen_p_cnt / (gen_p_min / 60.0), 1)} 張 / 小時**")
 
-            st.caption("請依照上班時間軸清楚標註幾點幾分到幾點幾分做了哪些事（正上方與正下方皆可直接點擊增減列數）")
             ct_top_b1, ct_top_b2, _ = st.columns([1.6, 1.4, 4])
             if ct_top_b1.button(f"➕ 新增一列操台外事項 (目前 {st.session_state.ct_task_rows} 列)", key="ct_add_top", use_container_width=True):
                 st.session_state.ct_task_rows += 1; st.rerun()
@@ -1285,12 +1751,12 @@ else:
 
         st.divider()
         st.markdown("#### 五、 💬 整體操台感受、主管提醒與提案改善")
-        if ct_has_stream_chk:
+        if ct_has_stream_chk or ct_has_handover_chk:
             ct_feeling = st.text_area("💬 直播台整體操台感受 *", placeholder="請詳述整體節奏、客人加單狀況、客人互動狀況、直播客人熱絡度等等...", height=85, key=f"ct_feel_{fv}")
         else:
             ct_feeling = "當日無操台"
         ct_sup_remind = st.text_area("📌 主管提醒改善事項 *", placeholder="請填寫主管提醒需改善與注意之事項與執行狀況（若無請填無）...", height=85, key=f"ct_sup_{fv}")
-        ct_proposal = st.text_area("💡 提案改善", placeholder="請提供可以調整的地方或是建議，也可以在這邊跟我們聊聊天說說話釋放壓力（只有主管看得到呦~~~ 如果無也可以打無）", height=85, key=f"ct_prop_{fv}")
+        ct_proposal = st.text_area("💡 提案改善", placeholder="請提供可以調整的地方或是建議（只有主管看得到呦~~~ 如果無也可以打無）", height=85, key=f"ct_prop_{fv}")
 
         if st.button("🚀 確認無誤，送出操台部門今日回報", type="primary", use_container_width=True, key="ct_sub_main"):
             ct_tasks_list = [f"【{cts.strftime('%H:%M')} - {cte.strftime('%H:%M')}】{ctd.strip()}" for cts, cte, ctd in ct_raw_tasks_inputs if ctd.strip()] if ct_has_other_chk else ["無"]
@@ -1302,28 +1768,29 @@ else:
                 if gen_p_cnt > 0: auto_p_notes.append(f"生成驗證照片 {gen_p_cnt} 張 ({gen_p_min} 分鐘)")
                 ct_tasks_list = [" / ".join(auto_p_notes)]
 
-            missing_stream_idx = next((e["idx"] for e in stream_entries if not all([e["name"], e["url"], e["opt"], e["met_nums"], e["req"], e["rmet"]])), None) if ct_has_stream_chk else None
+            missing_stream_idx = next((e["idx"] for e in stream_entries if not all([e["name"], e["url"], e["operators"], e["met_nums"], e["req"], e["rmet"]])), None) if ct_has_stream_chk else None
+            missing_ho_idx = next((h["idx"] for h in handover_entries if not all([h["stream"], h["next_person"]])), None) if ct_has_handover_chk else None
             incomplete_extra_time = any([
-                (find_p_cnt > 0 and find_p_min <= 0),
-                (ver_p_cnt > 0 and ver_p_min <= 0),
-                (ren_cnt > 0 and ren_min <= 0),
-                (gen_p_cnt > 0 and gen_p_min <= 0)
+                (find_p_cnt > 0 and find_p_min <= 0), (ver_p_cnt > 0 and ver_p_min <= 0),
+                (ren_cnt > 0 and ren_min <= 0), (gen_p_cnt > 0 and gen_p_min <= 0)
             ])
 
-            if not ct_has_stream_chk and not ct_has_other_chk:
-                st.error("❌ 若今日「無上播操台」，請務必勾選「🛠️ 今日有操台外處理事項」並填寫今日工作內容！")
-            elif not all([ct_device.strip(), ct_sup_remind.strip()]) or (ct_has_stream_chk and not ct_feeling.strip()):
-                st.error("❌ 「工作機或賴名稱」、「整體操台感受」、「主管提醒改善事項」皆為必填！（若無主管提醒改善事項，請填『無』）")
+            if not ct_has_stream_chk and not ct_has_handover_chk and not ct_has_other_chk:
+                st.error("❌ 請至少勾選一項今日作業內容（最終結算操台、前段交接紀錄、或操台外事項）！")
+            elif not all([ct_device.strip(), ct_sup_remind.strip()]) or ((ct_has_stream_chk or ct_has_handover_chk) and not ct_feeling.strip()):
+                st.error("❌ 「工作機或賴名稱」、「整體操台感受」、「主管提醒改善事項」皆為必填！（若無主管提醒事項請填『無』）")
             elif ct_has_stream_chk and missing_stream_idx is not None:
-                st.error(f"❌ 「第 {missing_stream_idx} 台直播操台紀錄」尚有必填欄位未填寫完整！（若今日沒有操台，請取消最上方『🎛️ 今日有上播操台』勾選）")
+                st.error(f"❌ 「第 {missing_stream_idx} 台直播操台結算紀錄」尚有必填欄位未選擇或未填寫完整！（若您只是前段交接給別人收尾，請取消『今日有最終結算操台』並改勾『我有前段交接給他人收尾的台』）")
+            elif ct_has_handover_chk and missing_ho_idx is not None:
+                st.error(f"❌ 「前段交接台 #{missing_ho_idx}」請務必選擇直播台名稱並填寫接手收尾同仁姓名！")
             elif incomplete_extra_time:
-                st.error("❌ 您填寫了專項作業（找照片／驗證照片／系統改名／生成驗證照）的數量，請務必填寫對應的「花費時間 (分鐘)」以便系統計算每小時效率！")
+                st.error("❌ 您填寫了專項作業數量，請務必填寫對應的「花費時間 (分鐘)」！")
             elif ct_has_other_chk and not ct_tasks_list:
-                st.error("❌ 您勾選了「今日有操台外處理事項」，請至少填寫一列！（若遠端無協助請取消上方勾選）")
+                st.error("❌ 您勾選了「今日有操台外事項」，請至少填寫一列！（若無請取消勾選）")
             elif ct_has_comp_chk and not all([ct_c_who.strip(), ct_c_where.strip(), ct_c_when.strip(), ct_c_what.strip(), ct_c_why.strip(), ct_c_how.strip()]):
-                st.error("❌ 您勾選了「今日直播中有客訴」，請將客訴 5W1H 共 6 個欄位填寫完整！")
+                st.error("❌ 您勾選了「直播中有客訴」，請選擇客訴直播台並將 5W1H 共 6 個欄位填寫完整！")
             elif ct_has_8d_chk and ct_uploaded_8d is None:
-                st.error("❌ 您勾選了「重大異常需附 8D 報告檔案」，請務必上傳 8D 檔案！")
+                st.error("❌ 您勾選了「需附 8D 檔案」，請務必上傳檔案！")
             else:
                 try:
                     with st.spinner("🚀 正在安全傳送您的回報資料..."):
@@ -1332,31 +1799,50 @@ else:
                         work_min = round(sum(seg_m for _, _, _, seg_m in shift_entries), 2)
                         work_hr = round(work_min / 60.0, 2)
 
+                        sessions_json_list = []
                         if ct_has_stream_chk:
                             is_multi = len(stream_entries) > 1
-                            names_joined = "、".join([e["name"] for e in stream_entries])
-                            urls_list, opts_list, mets_list, reqs_list, rmets_list = [], [], [], [], []
+                            urls_list, mets_list, reqs_list, rmets_list = [], [], [], []
                             raw_img_items = []
-                            total_op_hr = 0.0
                             for e in stream_entries:
                                 sn = e["name"]
-                                total_op_hr += parse_single_op_hours(e["opt"])
+                                sessions_json_list.append({
+                                    "stream": sn,
+                                    "start": e["op_start"].strftime("%H:%M"),
+                                    "end": e["op_end"].strftime("%H:%M"),
+                                    "cross": e["is_cross"],
+                                    "raw_min": e["raw_min"],
+                                    "hours": e["calc_h"],
+                                    "operators": e["operators"]
+                                })
                                 clean_nums = e["met_nums"]
                                 full_met = clean_nums if (clean_nums.startswith(f"{sn}-") or clean_nums.startswith(f"{sn} -")) else f"{sn}-{clean_nums.lstrip('- ')}"
                                 mets_list.append(full_met)
                                 urls_list.append(f"【{sn}】{e['url']}" if is_multi else e["url"])
-                                opts_list.append(f"【{sn}】{e['opt']}" if is_multi else e["opt"])
                                 reqs_list.append(f"【{sn}】{e['req']}" if is_multi else e["req"])
                                 rmets_list.append(f"【{sn}】{e['rmet']}" if is_multi else e["rmet"])
                                 if e["img"] is not None:
                                     raw_img_items.append({"prefix": sn, "file": e["img"]})
+                            opts_summary, names_joined, op_hr = build_op_time_summary_from_sessions(sessions_json_list)
                             img_name, img_b64 = compress_uploaded_files_for_sheet(raw_img_items)
-                            op_hr = round(total_op_hr, 2)
+                            has_op_flag = "有"
                         else:
-                            names_joined = "當日無操台"
-                            urls_list, opts_list, mets_list, reqs_list, rmets_list = ["無"], ["無"], ["無"], ["無"], ["無"]
+                            names_joined = "前段交接(不計入總時數)" if ct_has_handover_chk else "當日無操台"
+                            opts_summary = "無"
+                            urls_list, mets_list, reqs_list, rmets_list = ["無"], ["無"], ["無"], ["無"]
                             img_name, img_b64 = "", ""
                             op_hr = 0.0
+                            has_op_flag = "無"
+
+                        # 整理前段交接文字紀錄（不計入 op_hr）
+                        ho_lines = []
+                        if ct_has_handover_chk:
+                            for h in handover_entries:
+                                hm = calc_minutes(h["start"], h["end"])
+                                hh = calc_op_hours_20min_rule(hm)
+                                h_note_part = f"｜備註:{h['note']}" if h["note"] else ""
+                                ho_lines.append(f"【{h['stream']}】前段 {h['start'].strftime('%H:%M')}~{h['end'].strftime('%H:%M')} (約{format_hours_clean(hh)}H，交接給 {h['next_person']} 收尾送出{h_note_part})")
+                        handover_str = "\n".join(ho_lines) if ho_lines else "無"
 
                         ct_8d_name, ct_8d_b64 = "", ""
                         if ct_has_8d_chk and ct_uploaded_8d is not None:
@@ -1379,9 +1865,9 @@ else:
                             "工作機或賴名稱": ct_device.strip(),
                             "上班時間": "\n".join(ws_strs), "下班時間": "\n".join(we_strs),
                             "上班總分鐘": work_min, "上班總時數(小時)": work_hr,
-                            "有無操台": "有" if ct_has_stream_chk else "無",
+                            "有無操台": has_op_flag,
                             "直播台名稱": names_joined, "直播台粉專網址": "\n".join(urls_list),
-                            "操台時間": "\n".join(opts_list), "操台時數(小時)": op_hr,
+                            "操台時間": opts_summary, "操台時數(小時)": op_hr,
                             "總留言_點讚_分享": "\n".join(mets_list), "直播需求": "\n".join(reqs_list),
                             "直播需求是否達成": "\n".join(rmets_list),
                             "有無客訴": "有" if ct_has_comp_chk else "無",
@@ -1407,7 +1893,9 @@ else:
                             "直播台整體操台感受": ct_feeling.strip(), "主管提醒改善事項": ct_sup_remind.strip(),
                             "提案改善": ct_proposal.strip() or "無",
                             "需求截圖檔名": img_name, "需求截圖編碼": img_b64,
-                            "有無8D": "是" if ct_has_8d_chk else "否", "8D檔名": ct_8d_name, "8D檔案編碼": ct_8d_b64
+                            "有無8D": "是" if ct_has_8d_chk else "否", "8D檔名": ct_8d_name, "8D檔案編碼": ct_8d_b64,
+                            "操台結構JSON": json.dumps(sessions_json_list, ensure_ascii=False) if sessions_json_list else "",
+                            "前段交接紀錄": handover_str
                         }
 
                         write_dict_to_sheet(ws_caotai, CAOTAI_HEADERS, caotai_dict)
@@ -1416,8 +1904,9 @@ else:
                         st.session_state.ct_shift_rows = 1
                         st.session_state.ct_task_rows = 3
                         st.session_state.ct_stream_rows = 1
+                        st.session_state.ct_handover_rows = 1
                         st.session_state.form_ver += 1
-                        st.session_state.submit_success_msg = f"{'✅ 【覆蓋成功】' if was_overwritten else '🎉 【送出成功】'}您於 {clean_cdate} 的回報已完成（總上班時數：{work_hr} 小時 / 操台時數：{op_hr} 小時）！"
+                        st.session_state.submit_success_msg = f"{'✅ 【覆蓋成功】' if was_overwritten else '🎉 【送出成功】'}您於 {clean_cdate} 的回報已完成（總上班時數：{work_hr} 小時 / 計入結算操台時數：{format_hours_clean(op_hr)} H）！"
                         st.rerun()
                 except ValueError as ve:
                     st.error(f"❌ {ve}")
@@ -1444,7 +1933,9 @@ else:
                             if st.button("🗑️ 撤回刪除", key=f"self_ct_del_{m_id}", use_container_width=True):
                                 st.session_state.confirm_del_id = f"self_ct_{m_id}"; st.rerun()
 
+    # =========================================================================
     # ---------------- 功能 B：修改密碼 ----------------
+    # =========================================================================
     elif choice == "🔒 修改密碼":
         st.title("🔒 修改個人密碼")
         with st.form("change_pw_form"):
@@ -1467,19 +1958,29 @@ else:
                     st.query_params["t"] = make_auth_token(user["username"], new_hash)
                     st.success("✅ 密碼更新成功！")
 
-    # ---------------- 功能 C：帳號與權限管理 ----------------
-    elif choice == "👥 帳號與權限管理" and user["role"] == "admin":
-        st.title("👥 雙部門帳號、部門歸屬與權限管理中心")
+    # =========================================================================
+    # ---------------- 功能 C：帳號與權限管理 (僅限最高管理員 is_super 可見！) ----------------
+    # =========================================================================
+    elif choice == "👥 帳號與權限管理" and is_super:
+        st.title("👥 雙部門帳號、部門歸屬與三級權限管理中心（最高管理員專屬）")
         users_df = load_users_df()
         if not users_df.empty:
             display_users = users_df.copy()
-            display_users["目前權限"] = display_users["系統權限"].apply(lambda r: "👑 管理員 (admin)" if r == "admin" else "👤 一般同仁 (staff)")
+            def fmt_role_label(r_row):
+                un = str(r_row.get("登入帳號", "")).strip()
+                rl = str(r_row.get("系統權限", "")).strip()
+                if un == "admin" or rl == "super_admin":
+                    return "🌟 最高管理員 (全權限)"
+                elif rl == "admin":
+                    return "🛡️ 一般管理員 (僅操台核對/新增直播台/填回報)"
+                return "👤 一般同仁 (僅填回報)"
+            display_users["目前權限"] = display_users.apply(fmt_role_label, axis=1)
             st.dataframe(display_users[["登入帳號", "真實姓名", "所屬部門", "綁定信箱", "目前權限", "建立時間"]], use_container_width=True)
 
         st.divider()
         col_m1, col_m2 = st.columns(2)
         with col_m1:
-            st.subheader("🛡️ 調整現有帳號部門 / 權限 / 密碼")
+            st.subheader("🛡️ 調整現有帳號部門 / 三級權限 / 密碼")
             if not users_df.empty:
                 user_options = [f"{r['真實姓名']} (部門: {r.get('所屬部門','黃金部門')} | 帳號: {r['登入帳號']} | 權限: {r['系統權限']})" for _, r in users_df.iterrows()]
                 selected_opt = st.selectbox("請選擇要操作的帳號", user_options)
@@ -1489,10 +1990,20 @@ else:
                 dept_list = ["黃金部門", "操台部門", "跨部門(兩部門皆可填寫)"]
                 curr_dept = target_row.get("所屬部門", "黃金部門")
                 new_dept = st.selectbox("調整所屬部門：", dept_list, index=dept_list.index(curr_dept) if curr_dept in dept_list else 0)
-                new_role = st.radio("權限等級：", ["staff", "admin"], index=0 if target_row["系統權限"] == "staff" else 1,
-                                    format_func=lambda x: "👤 一般同仁" if x == "staff" else "👑 管理員", horizontal=True)
+                
+                role_choices = ["staff", "admin", "super_admin"]
+                curr_r_val = str(target_row.get("系統權限", "staff")).strip()
+                if target_uname == "admin":
+                    curr_r_val = "super_admin"
+                r_idx = role_choices.index(curr_r_val) if curr_r_val in role_choices else 0
+                new_role = st.radio(
+                    "選擇權限等級：",
+                    role_choices,
+                    index=r_idx,
+                    format_func=lambda x: "👤 一般同仁 (僅填寫回報)" if x == "staff" else ("🛡️ 一般管理員 (僅可看操台核對更新、新增直播台、填回報)" if x == "admin" else "🌟 最高管理員 (擁有全系統所有後台與帳號權限)")
+                )
                 if st.button("💾 儲存部門與權限變更", type="primary"):
-                    if target_uname == "admin" and new_role != "admin":
+                    if target_uname == "admin" and new_role != "super_admin":
                         st.error("❌ 預設最高管理員 `admin` 不可降級！")
                     else:
                         sheet_row = find_user_row_idx(ws_users, target_uname)
@@ -1505,7 +2016,7 @@ else:
                             if target_uname == user["username"]:
                                 st.session_state.user_info["role"] = new_role
                                 st.session_state.user_info["dept"] = new_dept
-                            st.success("✅ 更新成功！"); st.rerun()
+                            st.success("✅ 權限與部門更新成功！"); st.rerun()
                             
                 st.markdown("---")
                 force_pass = st.text_input("強制設定新密碼 (免信箱驗證)", placeholder="例如：gold8888", key="f_pass")
@@ -1534,7 +2045,11 @@ else:
             adm_email = st.text_input("同仁常用信箱", key="a_email")
             adm_user = st.text_input("設定登入帳號", key="a_user")
             adm_pass = st.text_input("設定預設密碼", value="gold8888", key="a_pass")
-            adm_role = st.selectbox("初始權限", ["staff", "admin"], format_func=lambda x: "👤 一般同仁" if x == "staff" else "👑 管理員")
+            adm_role = st.selectbox(
+                "初始權限",
+                ["staff", "admin", "super_admin"],
+                format_func=lambda x: "👤 一般同仁" if x == "staff" else ("🛡️ 一般管理員 (僅操台核對/新增直播台/填回報)" if x == "admin" else "🌟 最高管理員 (全權限)")
+            )
             if st.button("➕ 立即建立帳號", type="primary"):
                 if not all([adm_name.strip(), adm_email.strip(), adm_user.strip(), adm_pass.strip()]):
                     st.warning("⚠️ 請填寫所有欄位！")
@@ -1547,13 +2062,15 @@ else:
                     clear_all_caches()
                     st.success(f"✅ 已建立 **{adm_name}** 帳號！"); st.rerun()
 
-    # ---------------- 功能 D：主管後台數據中心 (預設顯示台灣當月) ----------------
-    elif choice == "📊 主管後台數據中心" and user["role"] == "admin":
+    # =========================================================================
+    # ---------------- 功能 D：主管後台數據中心 (僅限最高管理員 is_super 可見！) ----------------
+    # =========================================================================
+    elif choice == "📊 主管後台數據中心" and is_super:
         curr_ym = get_tw_today().strftime("%Y-%m")
         curr_qtr = get_quarter_label(str(get_tw_today()))
 
         top_c1, top_c2 = st.columns([3.5, 1.2])
-        top_c1.title("📊 主管後台數據中心")
+        top_c1.title("📊 最高主管後台數據中心")
         with top_c2:
             st.write("")
             if st.button("🔄 立即刷新最新數據與圖表", use_container_width=True):
@@ -1565,17 +2082,14 @@ else:
             "🚨 【季稽核專區】跨部門客訴區間查詢與匯出"
         ])
 
-        # ==================== 分頁 1：黃金部門後台 (預設當月) ====================
+        # ==================== 分頁 1：黃金部門後台 ====================
         with dept_tab1:
             df = load_reports_df()
             if df.empty:
                 st.info("目前黃金部門尚無任何回報資料。")
             else:
                 for col in ["包貨件數", "包貨總分鐘", "單件包貨耗時(分)", "寄貨件數", "客服總分鐘", "直播總分鐘"]:
-                    if col in df.columns:
-                        df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
-                    else:
-                        df[col] = 0
+                    df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0) if col in df.columns else 0
                 df["上班總分鐘"] = df.apply(lambda r: calc_minutes_str(r.get("上班時間", "09:00"), r.get("下班時間", "18:00")), axis=1)
                 df["上班時數(小時)"] = (df["上班總分鐘"] / 60.0).round(2)
                 df["包貨總分鐘"] = df.apply(lambda r: calc_minutes_str(r.get("包貨開始", "無"), r.get("包貨結束", "無")) or r["包貨總分鐘"], axis=1)
@@ -1644,30 +2158,8 @@ else:
                         fig_compare.update_xaxes(type="category", categoryorder="array", categoryarray=sorted_all_dates)
                         fig_compare.update_traces(textposition="top center", connectgaps=True, marker=dict(size=9))
                         st.plotly_chart(fig_compare, use_container_width=True)
-
-                        staff_list = sorted(daily_grouped["姓名"].unique().tolist())
-                        target_staff = st.selectbox("👤 單獨檢視折線圖的同仁：", ["📋 一次展開所有同仁各自的獨立折線圖"] + staff_list)
-                        if target_staff == "📋 一次展開所有同仁各自的獨立折線圖":
-                            for i in range(0, len(staff_list), 2):
-                                c_list = st.columns(2)
-                                for j in range(2):
-                                    if i + j < len(staff_list):
-                                        st_name = staff_list[i + j]
-                                        single_df = daily_grouped[daily_grouped["姓名"] == st_name].sort_values("回報日期")
-                                        s_dates = sorted(single_df["回報日期"].unique().tolist())
-                                        fig_s = px.line(single_df, x="回報日期", y="單件包貨耗時(分/件)", markers=True, text="單件包貨耗時(分/件)", title=f"👤 {st_name} - 個人包貨效率")
-                                        fig_s.update_xaxes(type="category", categoryorder="array", categoryarray=s_dates)
-                                        fig_s.update_traces(line_color="#00B4D8", textposition="top center", marker=dict(size=9))
-                                        c_list[j].plotly_chart(fig_s, use_container_width=True)
-                        else:
-                            single_df = daily_grouped[daily_grouped["姓名"] == target_staff].sort_values("回報日期")
-                            s_dates = sorted(single_df["回報日期"].unique().tolist())
-                            fig_s = px.line(single_df, x="回報日期", y="單件包貨耗時(分/件)", markers=True, text="單件包貨耗時(分/件)", title=f"👤 {target_staff} - 個人包貨效率")
-                            fig_s.update_xaxes(type="category", categoryorder="array", categoryarray=s_dates)
-                            fig_s.update_traces(line_color="#00B4D8", textposition="top center", marker=dict(size=9))
-                            st.plotly_chart(fig_s, use_container_width=True)
                 else:
-                    st.info(f"📅 目前「{sel_period}」尚無回報資料（如需查看過往月份，可由上方選單切換）。")
+                    st.info(f"📅 目前「{sel_period}」尚無回報資料。")
 
                 st.divider()
                 col_dl1, col_dl2 = st.columns([2, 1])
@@ -1699,9 +2191,7 @@ else:
                 elif det_status == "📎 僅看有附8D報告": detail_df = detail_df[detail_df["有無8D"] == "是"]
 
                 g_sorted_det = detail_df.sort_values(by=["回報日期", "送出時間"], ascending=[False, False]).reset_index(drop=True)
-                if g_sorted_det.empty:
-                    st.info("🔍 此篩選條件下無符合的回報紀錄。")
-                else:
+                if not g_sorted_det.empty:
                     g_pg1, g_pg2 = st.columns([2, 1])
                     g_page_size = g_pg2.selectbox("每頁顯示筆數", [25, 50, 100, 500], index=0, key="g_psize")
                     g_tot_pages = max(1, (len(g_sorted_det) - 1) // g_page_size + 1)
@@ -1710,29 +2200,15 @@ else:
 
                     for idx, row in g_slice.iterrows():
                         r_id = row.get("回報單號", f"idx_{idx}")
-                        alert_b = " 🚨【有客訴】" if row.get("有無客訴") == "有" else ""
-                        p_cnt_v = safe_int(row.get("包貨件數", 0))
-                        s_cnt_v = safe_int(row.get("寄貨件數", 0))
-                        exp_t = f"📅 {row.get('回報日期', '')} ｜ 👤 {row.get('姓名', '')} ｜ 🕒 {row.get('上班時間', '')}~{row.get('下班時間', '')} ({row.get('上班時數(小時)', 0)}H) ｜ 📦 包貨：{p_cnt_v}件 ({row.get('單件包貨耗時(分)', 0)}分/件) / 🚚 寄貨：{s_cnt_v}件{alert_b}"
+                        p_cnt_v, s_cnt_v = safe_int(row.get("包貨件數", 0)), safe_int(row.get("寄貨件數", 0))
+                        exp_t = f"📅 {row.get('回報日期', '')} ｜ 👤 {row.get('姓名', '')} ｜ 🕒 {row.get('上班時間', '')}~{row.get('下班時間', '')} ({row.get('上班時數(小時)', 0)}H) ｜ 📦 包貨：{p_cnt_v}件 / 🚚 寄貨：{s_cnt_v}件"
                         is_ed = (st.session_state.edit_report_id == r_id)
                         with st.expander(exp_t, expanded=(idx == (g_curr_p - 1) * g_page_size or is_ed)):
-                            c1, c2, c3, c4 = st.columns(4)
-                            c1.markdown(f"**🕒 出勤時間**\n\n`{row.get('上班時間', '')} ~ {row.get('下班時間', '')}` (**{row.get('上班時數(小時)', 0)}** H)")
-                            c2.markdown(f"**📦 包貨紀錄**\n\n`{row.get('包貨開始', '')} ~ {row.get('包貨結束', '')}` (**{p_cnt_v}** 件)" if p_cnt_v > 0 else "**📦 包貨紀錄**\n\n`無`")
-                            c3.markdown(f"**🚚 寄貨 / 💬 客服**\n\n寄貨：**{s_cnt_v}** 件｜客服：**{round(safe_float(row.get('客服總分鐘', 0))/60.0, 2)}** H")
-                            c4.markdown(f"**🎥 直播紀錄**\n\n`{row.get('直播開始', '無')} ~ {row.get('直播結束', '無')}` (**{round(safe_float(row.get('直播總分鐘', 0))/60.0, 2)}** H)")
-                            st.markdown("---")
-                            st.markdown("#### 📝 今日處理事項明細")
                             for line in str(row.get("今日處理事項", "")).split("\n"):
                                 if line.strip(): st.markdown(f"- {line}")
                             col_p1, col_p2 = st.columns(2)
                             col_p1.info(f"💡 提案改善：{row.get('提案改善', '') or '無'}")
                             col_p2.warning(f"🤝 對同仁想法：{row.get('對同仁想法', '') or '無'}")
-                            if row.get("有無客訴") == "有":
-                                st.error(f"🚨 **客訴報告**：Who:{row.get('客訴_Who','')} | Where:{row.get('客訴_Where','')} | When:{row.get('客訴_When','')}\n- What: {row.get('客訴_What','')}\n- Why: {row.get('客訴_Why','')}\n- How: {row.get('客訴_How','')}")
-                            if row.get("有無8D") == "是" and row.get("8D檔案編碼"):
-                                st.download_button(f"📎 下載 8D 檔案 ({row.get('8D檔名', '8D.xlsx')})", data=base64.b64decode(row["8D檔案編碼"]), file_name=f"8D_{r_id}_{row.get('8D檔名', 'report.xlsx')}", key=f"dl_card_{r_id}")
-                            
                             foot_c1, foot_c2, foot_c3 = st.columns([2.5, 1.2, 1.3])
                             foot_c1.caption(f"單號：{r_id} ｜ 送出時間：{row.get('送出時間', '')}")
                             if is_ed:
@@ -1760,26 +2236,24 @@ else:
                                     e_pc = ep3.number_input("包貨件數", min_value=0, value=p_cnt_v, step=1)
                                     e_sc = ep4.number_input("寄貨件數", min_value=0, value=s_cnt_v, step=1)
                                     e_tasks = st.text_area("今日處理事項明細", value=str(row.get("今日處理事項", "")), height=90)
-                                    e_prop = st.text_area("提案改善", value=str(row.get("提案改善", "")), height=60)
-                                    e_peer = st.text_area("對同仁想法", value=str(row.get("對同仁想法", "")), height=60)
                                     if st.form_submit_button("💾 儲存修改", type="primary", use_container_width=True):
                                         new_w_dur = calc_minutes(e_ws, e_we)
                                         new_p_dur = calc_minutes(e_ps, e_pe) if e_pc > 0 else 0
-                                        new_min_p = round(new_p_dur / e_pc, 2) if e_pc > 0 else 0
                                         upd = dict(row)
                                         upd.update({
                                             "回報日期": normalize_date_str(e_date), "姓名": e_name.strip(),
                                             "上班時間": e_ws.strftime("%H:%M"), "下班時間": e_we.strftime("%H:%M"), "上班總分鐘": new_w_dur,
                                             "包貨開始": e_ps.strftime("%H:%M") if e_pc > 0 else "無", "包貨結束": e_pe.strftime("%H:%M") if e_pc > 0 else "無",
-                                            "包貨件數": e_pc, "包貨總分鐘": new_p_dur, "單件包貨耗時(分)": new_min_p, "寄貨件數": e_sc,
-                                            "今日處理事項": e_tasks.strip(), "提案改善": e_prop.strip(), "對同仁想法": e_peer.strip()
+                                            "包貨件數": e_pc, "包貨總分鐘": new_p_dur, "單件包貨耗時(分)": round(new_p_dur / e_pc, 2) if e_pc > 0 else 0,
+                                            "寄貨件數": e_sc, "今日處理事項": e_tasks.strip()
                                         })
                                         write_dict_to_sheet(ws_reports, REPORT_HEADERS, upd, target_report_id=r_id)
                                         clear_all_caches()
                                         st.session_state.edit_report_id = None; st.rerun()
 
-        # ==================== 分頁 2：操台部門後台 (預設當月 ＋ 最高表現與當月平均雙紀錄) ====================
+        # ==================== 分頁 2：操台部門後台 ====================
         with dept_tab2:
+            st.info("💡 若要依直播台、人員或日期匯出「操台時數對帳單 (Excel / TXT)」或檢視各台當月累加時數，也可直接點擊左側選單的 **『📋 操台時數核對與匯出專頁』**！")
             df_ct = load_caotai_df()
             if df_ct.empty:
                 st.info("目前操台部門尚無任何回報資料。")
@@ -1788,8 +2262,8 @@ else:
                     df_ct["主管提醒改善事項"] = "無"
                 df_ct["上班總分鐘"] = df_ct.apply(lambda r: calc_minutes_str(r.get("上班時間", ""), r.get("下班時間", "")), axis=1)
                 df_ct["上班總時數(小時)"] = (df_ct["上班總分鐘"] / 60.0).round(2)
-                df_ct["操台時數(小時)"] = df_ct.apply(lambda r: parse_caotai_hours(r.get("操台時間", "")), axis=1)
-                df_ct["有無操台_判定"] = df_ct.apply(lambda r: "無" if (str(r.get("有無操台", "")).strip() == "無" or str(r.get("直播台名稱", "")).strip() == "當日無操台") else "有", axis=1)
+                df_ct["操台時數(小時)"] = df_ct.apply(lambda r: round(sum(s["hours"] for s in parse_caotai_sessions_from_row(r)), 1) if parse_caotai_sessions_from_row(r) else parse_caotai_hours(r.get("操台時間", "")), axis=1)
+                df_ct["有無操台_判定"] = df_ct.apply(lambda r: "無" if (str(r.get("有無操台", "")).strip() == "無" or str(r.get("直播台名稱", "")).strip() in ["當日無操台", "前段交接(不計入總時數)"]) else "有", axis=1)
                 df_ct["判定有客訴"] = df_ct.apply(is_caotai_row_complaint, axis=1)
                 df_ct["月份"] = df_ct["回報日期"].astype(str).str.slice(0, 7)
 
@@ -1814,27 +2288,18 @@ else:
                 m1, m2, m3, m4 = st.columns(4)
                 m1.metric("📅 區間總出勤天數", f"{len(f_ct_df)} 天")
                 m2.metric("🕒 累計上班總時數", f"{round(f_ct_df['上班總時數(小時)'].sum(), 2)} 小時")
-                m3.metric("🎛️ 累計操台總時數", f"{round(f_ct_df['操台時數(小時)'].sum(), 2)} 小時")
+                m3.metric("🎛️ 累計結算操台總時數", f"{round(f_ct_df['操台時數(小時)'].sum(), 1)} 小時")
                 m4.metric("🚨 直播有客訴筆數", f"{int(f_ct_df['判定有客訴'].sum())} 筆")
-
-                m5, m6, m7, m8 = st.columns(4)
-                m5.metric("🖼️ 區間總找照片數", f"{int(f_ct_df['找照片_張'].sum())} 張")
-                m6.metric("✅ 區間總驗證照片數", f"{int(f_ct_df['驗證_張'].sum())} 張")
-                m7.metric("✏️ 區間總系統改名數", f"{int(f_ct_df['改名_隻'].sum())} 隻")
-                m8.metric("🤖 區間總生成驗證照", f"{int(f_ct_df['生圖_張'].sum())} 張")
 
                 st.divider()
                 if not f_ct_df.empty:
-                    # 建立包含「最高表現」與「當月加權平均表現」的完整統計總表
                     summary_records = []
                     for st_n, grp in f_ct_df.groupby("姓名"):
                         summary_records.append({
                             "姓名": st_n,
                             "出勤天數": len(grp),
-                            "有操台天數": int((grp["有無操台_判定"] == "有").sum()),
-                            "無操台天數": int((grp["有無操台_判定"] == "無").sum()),
                             "上班總時數_H": round(grp["上班總時數(小時)"].sum(), 2),
-                            "操台總時數_H": round(grp["操台時數(小時)"].sum(), 2),
+                            "結算操台總時數_H": round(grp["操台時數(小時)"].sum(), 1),
                             "總找照片_張": int(grp["找照片_張"].sum()),
                             "平均找照片_張每H": calc_weighted_hourly_rate(grp, "找照片_張", "找照片_分"),
                             "最高找照片_張每H": float(grp["找照片_時速"].max()),
@@ -1850,83 +2315,41 @@ else:
                             "客訴次數": int(grp["判定有客訴"].sum())
                         })
                     ct_summary_df = pd.DataFrame(summary_records)
-
                     st.subheader(f"📈 操台部門 - 各同仁工時與 4 大專項效率總表 ({sel_ct_month} - {sel_ct_name})")
                     st.dataframe(ct_summary_df, use_container_width=True)
 
-                    # ==================== 🏆 個人最佳表現 ＆ 當月平均表現 一鍵複製專區 ====================
+                    # 最高 & 當月平均 一鍵複製區
                     st.divider()
                     period_tag_label = f"當月({sel_ct_month})" if sel_ct_month != "全部月份" else "歷史總計"
-                    st.subheader(f"🏆 各同仁【找照片 ／ 驗證照片 ／ 系統改名 ／ 生成驗證照】最高 ＆ {period_tag_label}平均紀錄（點擊右上角即可一鍵複製）")
-                    
-                    copy_mode = st.radio(
-                        "📋 選擇複製排版模式：",
-                        [f"📋 合併顯示（同時列出最高表現 ＆ {period_tag_label}平均）", f"📊 分開顯示（獨立複製『最高表現』與『{period_tag_label}平均』）"],
-                        horizontal=True,
-                        key="ct_copy_fmt"
-                    )
+                    st.subheader(f"🏆 各同仁專項最高 ＆ {period_tag_label}平均紀錄（一鍵複製）")
 
-                    def fmt_best_metric(sub_df, cnt_col, min_col, rate_col, unit_name):
+                    def fmt_best_m(sub_df, cnt_col, min_col, rate_col, unit_name):
                         v_df = sub_df[sub_df[rate_col] > 0]
                         if not v_df.empty:
                             b_r = v_df.loc[v_df[rate_col].idxmax()]
                             return f"每小時 {b_r[rate_col]} {unit_name}（{b_r['回報日期']}：{safe_int(b_r[cnt_col])}{unit_name}/{safe_int(b_r[min_col])}分）"
-                        elif sub_df[cnt_col].sum() > 0:
-                            return f"累計 {safe_int(sub_df[cnt_col].sum())} {unit_name}（未標註分鐘數）"
                         return "尚無紀錄"
 
-                    def fmt_avg_metric(sub_df, cnt_col, min_col, unit_name):
+                    def fmt_avg_m(sub_df, cnt_col, min_col, unit_name):
                         v_df = sub_df[(sub_df[cnt_col] > 0) & (sub_df[min_col] > 0)]
                         if not v_df.empty:
-                            tot_c = safe_int(v_df[cnt_col].sum())
-                            tot_m = safe_int(v_df[min_col].sum())
-                            avg_r = round(tot_c / (tot_m / 60.0), 1) if tot_m > 0 else 0.0
-                            return f"每小時 {avg_r} {unit_name}（共 {tot_c}{unit_name}/{tot_m}分）"
-                        elif sub_df[cnt_col].sum() > 0:
-                            return f"累計 {safe_int(sub_df[cnt_col].sum())} {unit_name}（未標註分鐘數）"
+                            tot_c, tot_m = safe_int(v_df[cnt_col].sum()), safe_int(v_df[min_col].sum())
+                            return f"每小時 {round(tot_c / (tot_m / 60.0), 1)} {unit_name}（共 {tot_c}{unit_name}/{tot_m}分）"
                         return "尚無紀錄"
 
-                    combined_lines, best_only_lines, avg_only_lines = [], [], []
-                    staff_for_best = [sel_ct_name] if sel_ct_name != "全部同仁" else sorted(f_ct_df["姓名"].unique().tolist())
-                    for st_n in staff_for_best:
+                    combined_lines = []
+                    for st_n in ([sel_ct_name] if sel_ct_name != "全部同仁" else sorted(f_ct_df["姓名"].unique().tolist())):
                         sub_s = f_ct_df[f_ct_df["姓名"] == st_n]
-                        has_any_rec = any([
-                            sub_s["找照片_張"].sum() > 0, sub_s["驗證_張"].sum() > 0,
-                            sub_s["改名_隻"].sum() > 0, sub_s["生圖_張"].sum() > 0
-                        ])
-                        if has_any_rec or sel_ct_name != "全部同仁":
-                            b_f = fmt_best_metric(sub_s, "找照片_張", "找照片_分", "找照片_時速", "張")
-                            b_v = fmt_best_metric(sub_s, "驗證_張", "驗證_分", "驗證_時速", "張")
-                            b_r = fmt_best_metric(sub_s, "改名_隻", "改名_分", "改名_時速", "隻")
-                            b_g = fmt_best_metric(sub_s, "生圖_張", "生圖_分", "生圖_時速", "張")
-
-                            a_f = fmt_avg_metric(sub_s, "找照片_張", "找照片_分", "張")
-                            a_v = fmt_avg_metric(sub_s, "驗證_張", "驗證_分", "張")
-                            a_r = fmt_avg_metric(sub_s, "改名_隻", "改名_分", "隻")
-                            a_g = fmt_avg_metric(sub_s, "生圖_張", "生圖_分", "張")
-
-                            line_best = f"【{st_n}】最高表現 👉 找照片：{b_f} ｜ 驗證照片：{b_v} ｜ 系統改名：{b_r} ｜ 生成驗證照：{b_g}"
-                            line_avg  = f"【{st_n}】{period_tag_label}平均 📊 找照片：{a_f} ｜ 驗證照片：{a_v} ｜ 系統改名：{a_r} ｜ 生成驗證照：{a_g}"
-
-                            best_only_lines.append(line_best)
-                            avg_only_lines.append(line_avg)
-                            combined_lines.append(f"{line_best}\n{line_avg}")
-
+                        if any([sub_s["找照片_張"].sum() > 0, sub_s["驗證_張"].sum() > 0, sub_s["改名_隻"].sum() > 0, sub_s["生圖_張"].sum() > 0]) or sel_ct_name != "全部同仁":
+                            lb = f"【{st_n}】最高表現 👉 找照片：{fmt_best_m(sub_s,'找照片_張','找照片_分','找照片_時速','張')} ｜ 驗證：{fmt_best_m(sub_s,'驗證_張','驗證_分','驗證_時速','張')} ｜ 改名：{fmt_best_m(sub_s,'改名_隻','改名_分','改名_時速','隻')} ｜ 生圖：{fmt_best_m(sub_s,'生圖_張','生圖_分','生圖_時速','張')}"
+                            la = f"【{st_n}】{period_tag_label}平均 📊 找照片：{fmt_avg_m(sub_s,'找照片_張','找照片_分','張')} ｜ 驗證：{fmt_avg_m(sub_s,'驗證_張','驗證_分','張')} ｜ 改名：{fmt_avg_m(sub_s,'改名_隻','改名_分','隻')} ｜ 生圖：{fmt_avg_m(sub_s,'生圖_張','生圖_分','張')}"
+                            combined_lines.append(f"{lb}\n{la}")
                     if combined_lines:
-                        if copy_mode.startswith("📋 合併顯示"):
-                            st.code("\n\n".join(combined_lines), language="text")
-                        else:
-                            st.markdown(f"##### 📊 {period_tag_label}平均表現（一鍵複製）")
-                            st.code("\n".join(avg_only_lines), language="text")
-                            st.markdown("##### 🏆 單次最高表現（一鍵複製）")
-                            st.code("\n".join(best_only_lines), language="text")
-                    else:
-                        st.info("目前篩選範圍內尚無找照片、驗證照片、系統改名或生成驗證照片的數量紀錄。")
+                        st.code("\n\n".join(combined_lines), language="text")
 
-                    # ==================== 📈 4 大專項每小時效率折線圖 ====================
+                    # 4 大專項折線圖
                     st.divider()
-                    st.subheader("📈 操台外事項 - 每日每小時效率折線圖（找照片 ／ 驗證照片 ／ 系統改名 ／ 生成驗證照）")
-                    
+                    st.subheader("📈 操台外事項 - 每日每小時效率折線圖")
                     def render_rate_chart(container, data_df, rate_col, cnt_col, min_col, title_str, y_label):
                         with container:
                             st.markdown(f"#### {title_str}")
@@ -1934,276 +2357,49 @@ else:
                             if not valid_d.empty:
                                 d_sorted = sorted(valid_d["回報日期"].unique().tolist())
                                 valid_d = valid_d.sort_values(["回報日期", "姓名"])
-                                fig = px.line(
-                                    valid_d, x="回報日期", y=rate_col, color="姓名", markers=True, text=rate_col,
-                                    hover_data=[cnt_col, min_col], category_orders={"回報日期": d_sorted},
-                                    labels={"回報日期": "日期", rate_col: y_label}
-                                )
+                                fig = px.line(valid_d, x="回報日期", y=rate_col, color="姓名", markers=True, text=rate_col, hover_data=[cnt_col, min_col], category_orders={"回報日期": d_sorted})
                                 fig.update_xaxes(type="category", categoryorder="array", categoryarray=d_sorted)
                                 fig.update_traces(textposition="top center", connectgaps=True, marker=dict(size=9))
                                 st.plotly_chart(fig, use_container_width=True)
                             else:
-                                st.caption(f"尚無包含時間與數量的『{title_str}』紀錄可供繪圖。")
+                                st.caption(f"尚無『{title_str}』紀錄。")
 
                     r1_c1, r1_c2 = st.columns(2)
-                    render_rate_chart(r1_c1, f_ct_df, "找照片_時速", "找照片_張", "找照片_分", "🖼️ 每小時找照片張數 (張/H)", "張/小時")
-                    render_rate_chart(r1_c2, f_ct_df, "驗證_時速", "驗證_張", "驗證_分", "✅ 每小時驗證照片張數 (張/H)", "張/小時")
-
+                    render_rate_chart(r1_c1, f_ct_df, "找照片_時速", "找照片_張", "找照片_分", "🖼️ 每小時找照片 (張/H)", "張/H")
+                    render_rate_chart(r1_c2, f_ct_df, "驗證_時速", "驗證_張", "驗證_分", "✅ 每小時驗證照片 (張/H)", "張/H")
                     r2_c1, r2_c2 = st.columns(2)
-                    render_rate_chart(r2_c1, f_ct_df, "改名_時速", "改名_隻", "改名_分", "✏️ 每小時系統改名隻數 (隻/H)", "隻/小時")
-                    render_rate_chart(r2_c2, f_ct_df, "生圖_時速", "生圖_張", "生圖_分", "🤖 每小時生成驗證照片張數 (張/H)", "張/小時")
+                    render_rate_chart(r2_c1, f_ct_df, "改名_時速", "改名_隻", "改名_分", "✏️ 每小時系統改名 (隻/H)", "隻/H")
+                    render_rate_chart(r2_c2, f_ct_df, "生圖_時速", "生圖_張", "生圖_分", "🤖 每小時生成驗證照 (張/H)", "張/H")
 
-                    extra_active_df = f_ct_df[(f_ct_df["找照片_時速"] > 0) | (f_ct_df["驗證_時速"] > 0) | (f_ct_df["改名_時速"] > 0) | (f_ct_df["生圖_時速"] > 0)]
-                    extra_staff_all = sorted(extra_active_df["姓名"].unique().tolist())
-                    if extra_staff_all:
-                        sel_p_staff = st.selectbox("👤 單獨檢視特定同仁的個人效率折線圖：", ["請選擇同仁..."] + extra_staff_all, key="p_single_sel")
-                        if sel_p_staff != "請選擇同仁...":
-                            sp_sub = extra_active_df[extra_active_df["姓名"] == sel_p_staff].sort_values("回報日期")
-                            sc1, sc2 = st.columns(2)
-                            sc3, sc4 = st.columns(2)
-                            for col_box, r_col, title_s, l_color in [
-                                (sc1, "找照片_時速", f"🖼️ {sel_p_staff} - 找照片 (張/H)", "#00B4D8"),
-                                (sc2, "驗證_時速", f"✅ {sel_p_staff} - 驗證照片 (張/H)", "#2EC4B6"),
-                                (sc3, "改名_時速", f"✏️ {sel_p_staff} - 系統改名 (隻/H)", "#FF9F1C"),
-                                (sc4, "生圖_時速", f"🤖 {sel_p_staff} - 生成驗證照 (張/H)", "#A855F7")
-                            ]:
-                                s_valid = sp_sub[sp_sub[r_col] > 0]
-                                if not s_valid.empty:
-                                    d_arr = sorted(s_valid["回報日期"].unique().tolist())
-                                    fig_ind = px.line(s_valid, x="回報日期", y=r_col, markers=True, text=r_col, title=title_s)
-                                    fig_ind.update_xaxes(type="category", categoryorder="array", categoryarray=d_arr)
-                                    fig_ind.update_traces(line_color=l_color, textposition="top center", marker=dict(size=9))
-                                    col_box.plotly_chart(fig_ind, use_container_width=True)
-                else:
-                    st.info(f"📅 目前「{sel_ct_month}」尚無回報資料（如需查看過往月份或歷史總計，請點開上方『選擇統計月份』切換）。")
-
+                # 操台明細卡片與刪除管理 (最高管理員專屬刪除權限)
                 st.divider()
-                ct_dl1, ct_dl2 = st.columns([2, 1])
-                shifts_exp_col = f_ct_df.apply(lambda r: format_shifts_display(r.get("上班時間", ""), r.get("下班時間", ""), sep="\n"), axis=1) if not f_ct_df.empty else pd.Series(dtype=str)
-                comp_exp_col = f_ct_df["判定有客訴"].apply(lambda x: "有" if x else "無") if not f_ct_df.empty else pd.Series(dtype=str)
-                ct_export_df = pd.DataFrame({
-                    "回報日期": f_ct_df["回報日期"], "姓名": f_ct_df["姓名"], "工作機或賴名稱": f_ct_df["工作機或賴名稱"],
-                    "上下班各段時間": shifts_exp_col,
-                    "當日上班總時數(小時)": f_ct_df["上班總時數(小時)"],
-                    "有無操台": f_ct_df["有無操台_判定"],
-                    "直播台名稱": f_ct_df["直播台名稱"], "粉專網址": f_ct_df["直播台粉專網址"],
-                    "操台時間": f_ct_df["操台時間"], "操台總時數(小時)": f_ct_df["操台時數(小時)"],
-                    "總留言/點讚/分享": f_ct_df["總留言_點讚_分享"],
-                    "找照片張數": f_ct_df["找照片_張"], "找照片分鐘": f_ct_df["找照片_分"], "每小時找照片(張/H)": f_ct_df["找照片_時速"],
-                    "驗證照片張數": f_ct_df["驗證_張"], "驗證照片分鐘": f_ct_df["驗證_分"], "每小時驗證(張/H)": f_ct_df["驗證_時速"],
-                    "系統改名隻數": f_ct_df["改名_隻"], "系統改名分鐘": f_ct_df["改名_分"], "每小時系統改名(隻/H)": f_ct_df["改名_時速"],
-                    "生成驗證照張數": f_ct_df["生圖_張"], "生成驗證照分鐘": f_ct_df["生圖_分"], "每小時生成驗證照(張/H)": f_ct_df["生圖_時速"],
-                    "直播需求": f_ct_df["直播需求"], "需求是否達成": f_ct_df["直播需求是否達成"],
-                    "有無客訴": comp_exp_col,
-                    "操台外處理事項": f_ct_df["操台外處理事項"], "整體操台感受": f_ct_df["直播台整體操台感受"],
-                    "主管提醒改善事項": f_ct_df["主管提醒改善事項"], "提案改善": f_ct_df["提案改善"]
-                })
-                ct_output = io.BytesIO()
-                with pd.ExcelWriter(ct_output, engine="openpyxl") as writer:
-                    if not f_ct_df.empty: ct_summary_df.to_excel(writer, index=False, sheet_name="1_操台工時與專項效率總表")
-                    ct_export_df.to_excel(writer, index=False, sheet_name="2_操台每日回報明細")
-                    style_excel_File(writer)
-                safe_ct_p = sel_ct_month if "全部" not in sel_ct_month else "ALL"
-                ct_dl1.download_button("📊 點擊下載【操台部門】工時、專項效率與明細 Excel (.xlsx)", data=ct_output.getvalue(), file_name=f"Caotai_Report_{safe_ct_p}_{get_tw_today().strftime('%Y%m%d')}.xlsx", type="primary", use_container_width=True)
-                if ct_dl2.button("✨ 重新美化並同步操台 Google 試算表", key="sync_ct_btn", use_container_width=True):
-                    sync_caotai_pretty_sheet(ws_caotai, ws_caotai_compact, ws_caotai_comp, apply_style=True); clear_all_caches(); st.success("✅ 已同步至 Google 試算表！")
-
-                # ==================== 📋 操台部門詳細明細檢視（預設同步當月，支援分頁載入） ====================
-                st.divider()
-                st.subheader("📋 操台部門 - 每日回報詳細內容檢視、修改與刪除管理")
-                cd1, cd2, cd3, cd4 = st.columns(4)
-                ct_det_m = cd1.selectbox("📅 篩選月份", ct_months, index=ct_months.index(sel_ct_month), key=f"ct_dm_{sel_ct_month}")
-                ct_det_n = cd2.selectbox("👤 篩選同仁", ct_names, index=ct_names.index(sel_ct_name), key=f"ct_dn_{sel_ct_name}")
-                ct_detail_df = df_ct.copy()
-                if ct_det_m != "全部月份": ct_detail_df = ct_detail_df[ct_detail_df["月份"] == ct_det_m]
-                if ct_det_n != "全部同仁": ct_detail_df = ct_detail_df[ct_detail_df["姓名"] == ct_det_n]
-                ct_det_d = cd3.selectbox("📆 篩選日期", ["全部日期"] + sorted(ct_detail_df["回報日期"].unique().tolist(), reverse=True), key="ct_dd")
-                ct_det_c = cd4.selectbox("🚨 快篩", ["全部回報", "🎛️ 僅看有操台", "🛠️ 僅看無操台(純支援)", "📊 僅看有專項效率紀錄", "🚨 僅看有客訴"], key="ct_dc")
-                
-                if ct_det_d != "全部日期": ct_detail_df = ct_detail_df[ct_detail_df["回報日期"] == ct_det_d]
-                if ct_det_c == "🎛️ 僅看有操台": ct_detail_df = ct_detail_df[ct_detail_df["有無操台_判定"] == "有"]
-                elif ct_det_c == "🛠️ 僅看無操台(純支援)": ct_detail_df = ct_detail_df[ct_detail_df["有無操台_判定"] == "無"]
-                elif ct_det_c == "📊 僅看有專項效率紀錄":
-                    ct_detail_df = ct_detail_df[(ct_detail_df["找照片_張"] > 0) | (ct_detail_df["驗證_張"] > 0) | (ct_detail_df["改名_隻"] > 0) | (ct_detail_df["生圖_張"] > 0)]
-                elif ct_det_c == "🚨 僅看有客訴": ct_detail_df = ct_detail_df[ct_detail_df["判定有客訴"]]
-
-                ct_sorted_all = ct_detail_df.sort_values(by=["回報日期", "送出時間"], ascending=[False, False]).reset_index(drop=True)
-                if ct_sorted_all.empty:
-                    st.info("🔍 此篩選條件下無符合的操台回報紀錄。")
-                else:
+                st.subheader("📋 操台部門 - 每日回報詳細內容與刪除管理")
+                ct_sorted_all = f_ct_df.sort_values(by=["回報日期", "送出時間"], ascending=[False, False]).reset_index(drop=True)
+                if not ct_sorted_all.empty:
                     pg_c1, pg_c2 = st.columns([2.2, 1])
-                    ct_page_size = pg_c2.selectbox("每頁顯示筆數 (分頁載入防卡頓)", [25, 50, 100, 300], index=0, key="ct_psize")
+                    ct_page_size = pg_c2.selectbox("每頁顯示筆數", [25, 50, 100], index=0, key="ct_psize")
                     ct_tot_pages = max(1, (len(ct_sorted_all) - 1) // ct_page_size + 1)
-                    ct_curr_page = pg_c1.number_input(f"📄 共找到 {len(ct_sorted_all)} 筆回報明細｜請選擇頁碼 (第 1 ~ {ct_tot_pages} 頁)", min_value=1, max_value=ct_tot_pages, value=1, step=1, key="ct_pnum")
-                    
+                    ct_curr_page = pg_c1.number_input(f"📄 共 {len(ct_sorted_all)} 筆｜選擇頁碼 (1 ~ {ct_tot_pages})", min_value=1, max_value=ct_tot_pages, value=1, step=1, key="ct_pnum")
                     start_i = (ct_curr_page - 1) * ct_page_size
-                    ct_page_df = ct_sorted_all.iloc[start_i : start_i + ct_page_size]
-
-                    for idx, row in ct_page_df.iterrows():
+                    for idx, row in ct_sorted_all.iloc[start_i : start_i + ct_page_size].iterrows():
                         r_id = row.get("回報單號", f"ct_{idx}")
-                        has_ct_comp = bool(row.get("判定有客訴", False))
                         sh_inline = format_shifts_display(row.get("上班時間", ""), row.get("下班時間", ""))
-                        no_op_badge = " 🛠️【當日無操台】" if row.get("有無操台_判定") == "無" else f" ｜ 🎥 {row.get('直播台名稱', '')}"
-                        fc_v = safe_int(row.get("找照片_張", 0))
-                        fm_v = safe_int(row.get("找照片_分", 0))
-                        vc_v = safe_int(row.get("驗證_張", 0))
-                        vm_v = safe_int(row.get("驗證_分", 0))
-                        rc_v = safe_int(row.get("改名_隻", 0))
-                        rm_v = safe_int(row.get("改名_分", 0))
-                        gc_v = safe_int(row.get("生圖_張", 0))
-                        gm_v = safe_int(row.get("生圖_分", 0))
-
-                        extra_badges = []
-                        if fc_v > 0: extra_badges.append(f"🖼️找圖:{fc_v}張({row['找照片_時速']}/H)")
-                        if vc_v > 0: extra_badges.append(f"✅驗證:{vc_v}張({row['驗證_時速']}/H)")
-                        if rc_v > 0: extra_badges.append(f"✏️改名:{rc_v}隻({row['改名_時速']}/H)")
-                        if gc_v > 0: extra_badges.append(f"🤖生圖:{gc_v}張({row['生圖_時速']}/H)")
-                        badge_str = (" ｜ " + " / ".join(extra_badges)) if extra_badges else ""
-                        exp_title = f"📅 {row.get('回報日期', '')} ｜ 👤 {row.get('姓名', '')} ｜ 🕒 {sh_inline} ({row.get('上班總時數(小時)', 0)}H){no_op_badge}{badge_str}{' 🚨【有客訴】' if has_ct_comp else ''}"
-
-                        is_editing_ct = (st.session_state.edit_report_id == r_id)
-                        with st.expander(exp_title, expanded=(idx == start_i or is_editing_ct)):
-                            c1, c2, c3, c4 = st.columns(4)
-                            sh_lines_md = "\n".join([f"- `{s}`" for s in format_shifts_display(row.get("上班時間", ""), row.get("下班時間", ""), sep="\n").split("\n")])
-                            c1.markdown(f"**🕒 上下班時段 (共 {row.get('上班總時數(小時)', 0)} 小時)**\n\n{sh_lines_md}")
-                            c2.markdown(f"**📱 工作機 / 操台狀態**\n\n設備：`{row.get('工作機或賴名稱', '')}`\n操台：**{row.get('有無操台_判定', '有')}**")
-                            urls_md = "\n".join([f"- {u}" for u in str(row.get("直播台粉專網址", "")).split("\n") if u.strip()])
-                            c3.markdown(f"**🎥 直播台名稱 / 粉專**\n\n**{row.get('直播台名稱', '')}**\n{urls_md}")
-                            opts_md = "\n".join([f"- `{o}`" for o in str(row.get("操台時間", "")).split("\n") if o.strip()])
-                            mets_md = "\n".join([f"- `{m}`" for m in str(row.get("總留言_點讚_分享", "")).split("\n") if m.strip()])
-                            c4.markdown(f"**⏱️ 操台 ({row.get('操台時數(小時)', 0)}H) / 互動**\n\n{opts_md}\n{mets_md}")
-
-                            if any([fc_v > 0, vc_v > 0, rc_v > 0, gc_v > 0]):
-                                src_note = "（由舊回報文字自動解析）" if row["是否舊文字解析"] else ""
-                                st.success(
-                                    f"📊 **專項作業效率統計 {src_note}**\n\n"
-                                    f"- 🖼️ **找照片**：**{fc_v}** 張 / **{fm_v}** 分鐘（**{row['找照片_時速']} 張/H**） ｜ "
-                                    f"✅ **驗證照片**：**{vc_v}** 張 / **{vm_v}** 分鐘（**{row['驗證_時速']} 張/H**）\n"
-                                    f"- ✏️ **系統改名**：**{rc_v}** 隻 / **{rm_v}** 分鐘（**{row['改名_時速']} 隻/H**） ｜ "
-                                    f"🤖 **生成驗證照**：**{gc_v}** 張 / **{gm_v}** 分鐘（**{row['生圖_時速']} 張/H**）"
-                                )
-
-                            if row.get("有無操台_判定") == "有":
-                                st.markdown("---")
-                                r_c1, r_c2 = st.columns(2)
-                                with r_c1:
-                                    st.markdown("#### 📋 直播需求")
-                                    for l in str(row.get("直播需求", "")).split("\n"):
-                                        if l.strip(): st.write(l)
-                                    raw_img_b64 = str(row.get("需求截圖編碼", ""))
-                                    if raw_img_b64:
-                                        if raw_img_b64.startswith("MULTI_JSON:"):
-                                            try:
-                                                for m_idx, item in enumerate(json.loads(raw_img_b64[len("MULTI_JSON:"):])):
-                                                    st.download_button(f"📸 下載截圖 ({item['name']})", data=base64.b64decode(item["b64"]), file_name=f"{r_id}_{item['name']}", key=f"dl_cti_{r_id}_{m_idx}")
-                                            except: pass
-                                        else:
-                                            st.download_button(f"📸 下載截圖 ({row.get('需求截圖檔名', 'img.jpg')})", data=base64.b64decode(raw_img_b64), file_name=f"{r_id}_{row.get('需求截圖檔名', 'img.jpg')}", key=f"dl_cti_{r_id}")
-                                with r_c2:
-                                    st.markdown("#### ✅ 直播需求是否達成")
-                                    for l in str(row.get("直播需求是否達成", "")).split("\n"):
-                                        if l.strip(): st.write(l)
-
-                            st.markdown("---")
-                            st.markdown("#### 🛠️ 操台外處理事項明細")
-                            ot_t = str(row.get("操台外處理事項", "")).strip()
-                            if ot_t and ot_t != "無":
-                                for l in ot_t.split("\n"): st.markdown(f"- {l}")
-                            else: st.caption("無")
-
-                            if has_ct_comp:
-                                st.error(f"🚨 **操台客訴 5W1H**：【Who】{row.get('客訴_Who','')}｜【Where】{row.get('客訴_Where','')}｜【When】{row.get('客訴_When','')}\n- 【What】{row.get('客訴_What','') or row.get('直播中客訴','')}\n- 【Why】{row.get('客訴_Why','')}\n- 【How】{row.get('客訴_How','')}")
-                            if row.get("有無8D") == "是" and row.get("8D檔案編碼"):
-                                st.download_button(f"📎 下載 8D 檔案 ({row.get('8D檔名', '8D.xlsx')})", data=base64.b64decode(row["8D檔案編碼"]), file_name=f"8D_{r_id}_{row.get('8D檔名', '8D.xlsx')}", key=f"dl_ct8d_{r_id}")
-
-                            st.markdown("---")
+                        exp_title = f"📅 {row.get('回報日期', '')} ｜ 👤 {row.get('姓名', '')} ｜ 🕒 {sh_inline} ({row.get('上班總時數(小時)', 0)}H) ｜ 🎥 {row.get('直播台名稱', '')} ({row.get('操台時數(小時)', 0)}H)"
+                        with st.expander(exp_title, expanded=(idx == start_i)):
+                            st.markdown(f"- **操台結算明細**：`{str(row.get('操台時間', '')).replace(chr(10), ' / ')}`")
+                            if str(row.get("前段交接紀錄", "")).strip() not in ["", "無"]:
+                                st.warning(f"🤝 **前段交接紀錄 (不計入總時數)**：\n{row.get('前段交接紀錄', '')}")
+                            st.markdown(f"- **操台外處理事項**：\n{row.get('操台外處理事項', '無')}")
                             f_c1, f_c2, f_c3 = st.columns(3)
-                            f_c1.info(f"💬 整體操台感受：\n\n{row.get('直播台整體操台感受', '')}")
-                            f_c2.success(f"📌 主管提醒改善事項：\n\n{row.get('主管提醒改善事項', '') or '無'}")
-                            f_c3.warning(f"💡 提案改善：\n\n{row.get('提案改善', '無')}")
-
-                            fc1, fc2, fc3 = st.columns([2.5, 1.2, 1.3])
-                            fc1.caption(f"單號：{r_id} ｜ 送出時間：{row.get('送出時間', '')}")
-                            if is_editing_ct:
-                                if fc2.button("❌ 收合修改", key=f"cl_cted_{r_id}", use_container_width=True): st.session_state.edit_report_id = None; st.rerun()
+                            f_c1.info(f"💬 整體操台感受：\n{row.get('直播台整體操台感受', '')}")
+                            f_c2.success(f"📌 主管提醒改善事項：\n{row.get('主管提醒改善事項', '') or '無'}")
+                            f_c3.warning(f"💡 提案改善：\n{row.get('提案改善', '無')}")
+                            if st.session_state.confirm_del_id == f"adm_ct_{r_id}":
+                                dc1, dc2 = st.columns(2)
+                                if dc1.button("✅ 確定永久刪除", key=f"y_ct_{r_id}", type="primary"): delete_caotai_by_id(ws_caotai, ws_caotai_compact, ws_caotai_comp, r_id); st.session_state.confirm_del_id = None; st.rerun()
+                                if dc2.button("❌ 取消", key=f"n_ct_{r_id}"): st.session_state.confirm_del_id = None; st.rerun()
                             else:
-                                if fc2.button("✏️ 修改操台回報", key=f"ct_ed_{r_id}", use_container_width=True): st.session_state.edit_report_id = r_id; st.rerun()
-                            with fc3:
-                                if st.session_state.confirm_del_id == f"adm_ct_{r_id}":
-                                    dc1, dc2 = st.columns(2)
-                                    if dc1.button("✅ 確定", key=f"y_ct_{r_id}", type="primary"): delete_caotai_by_id(ws_caotai, ws_caotai_compact, ws_caotai_comp, r_id); st.session_state.confirm_del_id = None; st.rerun()
-                                    if dc2.button("❌ 取消", key=f"n_ct_{r_id}"): st.session_state.confirm_del_id = None; st.rerun()
-                                else:
-                                    if st.button("🗑️ 刪除此筆", key=f"ct_del_{r_id}", use_container_width=True): st.session_state.confirm_del_id = f"adm_ct_{r_id}"; st.rerun()
-
-                            if is_editing_ct:
-                                with st.form(key=f"edit_ct_form_{r_id}"):
-                                    ec0, ec1, ec2, ec3 = st.columns(4)
-                                    ed_has_op = ec0.selectbox("🎛️ 當日有無操台", ["有", "無"], index=0 if row.get("有無操台_判定") == "有" else 1)
-                                    ed_ct_date = ec1.date_input("📅 日期", parse_date_safe(row.get("回報日期", "")))
-                                    ed_ct_name = ec2.text_input("👤 姓名", value=str(row.get("姓名", "")))
-                                    ed_ct_dev = ec3.text_input("📱 工作機或賴名稱", value=str(row.get("工作機或賴名稱", "")))
-                                    ed_shifts_txt = st.text_area("🕒 上下班時間 (多段班請一行寫一段，如 13:00-17:00 換行 20:00-02:30)",
-                                                                 value=format_shifts_for_edit(row.get("上班時間", ""), row.get("下班時間", "")), height=65)
-                                    
-                                    ep_c1, ep_c2, ep_c3, ep_c4 = st.columns(4)
-                                    ed_f_cnt = ep_c1.number_input("🖼️ 找照片數量(張)", min_value=0, value=fc_v, step=1)
-                                    ed_f_min = ep_c2.number_input("⏱️ 找照片分鐘", min_value=0, value=fm_v, step=5)
-                                    ed_v_cnt = ep_c3.number_input("✅ 驗證照片數量(張)", min_value=0, value=vc_v, step=1)
-                                    ed_v_min = ep_c4.number_input("⏱️ 驗證照片分鐘", min_value=0, value=vm_v, step=5)
-
-                                    ep_c5, ep_c6, ep_c7, ep_c8 = st.columns(4)
-                                    ed_r_cnt = ep_c5.number_input("✏️ 系統改名數量(隻)", min_value=0, value=rc_v, step=1)
-                                    ed_r_min = ep_c6.number_input("⏱️ 系統改名分鐘", min_value=0, value=rm_v, step=5)
-                                    ed_g_cnt = ep_c7.number_input("🤖 生成驗證照數量(張)", min_value=0, value=gc_v, step=1)
-                                    ed_g_min = ep_c8.number_input("⏱️ 生成驗證照分鐘", min_value=0, value=gm_v, step=5)
-
-                                    ed_ct_sname = st.text_input("🎥 直播台名稱", value=str(row.get("直播台名稱", "")))
-                                    ed_ct_furl = st.text_area("🔗 粉專網址", value=str(row.get("直播台粉專網址", "")), height=55)
-                                    ec8, ec9 = st.columns(2)
-                                    ed_ct_optime = ec8.text_area("⏱️ 操台時間", value=str(row.get("操台時間", "")), height=55)
-                                    ed_ct_metrics = ec9.text_area("📊 留言/點讚/分享", value=str(row.get("總留言_點讚_分享", "")), height=55)
-                                    ed_ct_req = st.text_area("📋 直播需求", value=str(row.get("直播需求", "")), height=60)
-                                    ed_ct_met = st.text_area("✅ 需求是否達成", value=str(row.get("直播需求是否達成", "")), height=55)
-                                    ed_ct_other = st.text_area("🛠️ 操台外處理事項", value=str(row.get("操台外處理事項", "")), height=70)
-                                    ed_ct_feel = st.text_area("💬 整體操台感受", value=str(row.get("直播台整體操台感受", "")), height=55)
-                                    ed_ct_sup = st.text_area("📌 主管提醒改善事項", value=str(row.get("主管提醒改善事項", "")) or "無", height=55)
-                                    ed_ct_prop = st.text_area("💡 提案改善", value=str(row.get("提案改善", "")), height=55)
-
-                                    if st.form_submit_button("💾 儲存修改 (自動重算工時與 4 大專項每小時效率)", type="primary", use_container_width=True):
-                                        s_list, e_list, new_w_m = parse_shifts_from_multiline_text(ed_shifts_txt)
-                                        if not s_list:
-                                            st.error("❌ 上下班時間格式有誤，請輸入如 13:00-22:00 的格式！")
-                                        else:
-                                            new_fr = round(ed_f_cnt / (ed_f_min / 60.0), 1) if (ed_f_cnt > 0 and ed_f_min > 0) else 0.0
-                                            new_vr = round(ed_v_cnt / (ed_v_min / 60.0), 1) if (ed_v_cnt > 0 and ed_v_min > 0) else 0.0
-                                            new_rr = round(ed_r_cnt / (ed_r_min / 60.0), 1) if (ed_r_cnt > 0 and ed_r_min > 0) else 0.0
-                                            new_gr = round(ed_g_cnt / (ed_g_min / 60.0), 1) if (ed_g_cnt > 0 and ed_g_min > 0) else 0.0
-                                            upd_ct = dict(row)
-                                            upd_ct.update({
-                                                "回報日期": normalize_date_str(ed_ct_date), "姓名": ed_ct_name.strip(),
-                                                "工作機或賴名稱": ed_ct_dev.strip(),
-                                                "上班時間": "\n".join(s_list), "下班時間": "\n".join(e_list),
-                                                "上班總分鐘": new_w_m, "上班總時數(小時)": round(new_w_m / 60.0, 2),
-                                                "有無操台": ed_has_op,
-                                                "直播台名稱": "當日無操台" if ed_has_op == "無" else ed_ct_sname.strip(),
-                                                "直播台粉專網址": "無" if ed_has_op == "無" else ed_ct_furl.strip(),
-                                                "操台時間": "無" if ed_has_op == "無" else ed_ct_optime.strip(),
-                                                "操台時數(小時)": 0.0 if ed_has_op == "無" else parse_caotai_hours(ed_ct_optime),
-                                                "總留言_點讚_分享": "無" if ed_has_op == "無" else ed_ct_metrics.strip(),
-                                                "找照片數量": ed_f_cnt, "找照片分鐘": ed_f_min, "每小時找照片數": new_fr,
-                                                "驗證照片數量": ed_v_cnt, "驗證照片分鐘": ed_v_min, "每小時驗證照片數": new_vr,
-                                                "系統改名數量": ed_r_cnt, "系統改名分鐘": ed_r_min, "每小時系統改名數": new_rr,
-                                                "生成驗證照數量": ed_g_cnt, "生成驗證照分鐘": ed_g_min, "每小時生成驗證照數": new_gr,
-                                                "直播需求": ed_ct_req.strip(), "直播需求是否達成": ed_ct_met.strip(),
-                                                "操台外處理事項": ed_ct_other.strip(),
-                                                "直播台整體操台感受": ed_ct_feel.strip(),
-                                                "主管提醒改善事項": ed_ct_sup.strip() or "無",
-                                                "提案改善": ed_ct_prop.strip()
-                                            })
-                                            write_dict_to_sheet(ws_caotai, CAOTAI_HEADERS, upd_ct, target_report_id=r_id)
-                                            clear_all_caches()
-                                            st.session_state.edit_report_id = None; st.rerun()
+                                if st.button("🗑️ 刪除此筆操台回報", key=f"ct_del_{r_id}"): st.session_state.confirm_del_id = f"adm_ct_{r_id}"; st.rerun()
 
         # ==================== 分頁 3：季稽核專區 ====================
         with dept_tab3:
@@ -2218,8 +2414,7 @@ else:
                         "填表同仁": r.get("姓名", ""), "1.【Who】對象/人員": f"客人：{r.get('客訴_Who', '')} (填表：{r.get('姓名', '')})",
                         "2.【Where】管道/直播台": r.get("客訴_Where", ""), "3.【When】發生時間/訂單日": r.get("客訴_When", ""),
                         "4.【What】客訴問題詳情": r.get("客訴_What", ""), "5.【Why】背後原因分析": r.get("客訴_Why", ""),
-                        "6.【How】處理方式與改善結果": r.get("客訴_How", ""),
-                        "有無8D": r.get("有無8D", "否"), "8D檔名": r.get("8D檔名", ""), "8D檔案編碼": r.get("8D檔案編碼", "")
+                        "6.【How】處理方式與改善結果": r.get("客訴_How", "")
                     })
             if not df_ct_all.empty:
                 for _, r in df_ct_all.iterrows():
@@ -2231,60 +2426,19 @@ else:
                             "2.【Where】管道/直播台": r.get("客訴_Where", "") or r.get("直播台名稱", ""),
                             "3.【When】發生時間/訂單日": r.get("客訴_When", ""),
                             "4.【What】客訴問題詳情": r.get("客訴_What", "") or r.get("直播中客訴", ""),
-                            "5.【Why】背後原因分析": r.get("客訴_Why", ""), "6.【How】處理方式與改善結果": r.get("客訴_How", ""),
-                            "有無8D": r.get("有無8D", "否"), "8D檔名": r.get("8D檔名", ""), "8D檔案編碼": r.get("8D檔案編碼", "")
+                            "5.【Why】背後原因分析": r.get("客訴_Why", ""), "6.【How】處理方式與改善結果": r.get("客訴_How", "")
                         })
             df_audit = pd.DataFrame(audit_rows)
+            au_c1, au_c2, au_c3 = st.columns(3)
+            q_list = ["全部季度"] + sorted(list(set((df_audit["季度"].unique().tolist() if not df_audit.empty else []) + [curr_qtr])), reverse=True)
+            sel_au_q = au_c1.selectbox("選擇稽核季度 (預設當季)", q_list, index=q_list.index(curr_qtr))
+            sel_au_dept = au_c2.selectbox("篩選部門", ["全部部門", "操台部門", "黃金部門"])
+            sel_au_staff = au_c3.selectbox("篩選同仁", ["全部同仁"] + (sorted(df_audit["填表同仁"].unique().tolist()) if not df_audit.empty else []))
 
-            au_c1, au_c2, au_c3, au_c4 = st.columns([1.3, 1.5, 1.2, 1.2])
-            audit_time_mode = au_c1.radio("⏳ 時間篩選方式", ["📅 自訂起訖日期區間", "📆 依季度快速選擇"], key="au_tmode")
-            with au_c2:
-                if audit_time_mode == "📅 自訂起訖日期區間":
-                    start_d = st.date_input("開始日期", get_tw_today() - datetime.timedelta(days=90), key="au_sd")
-                    end_d = st.date_input("結束日期", get_tw_today(), key="au_ed")
-                    period_label = f"{start_d.strftime('%Y%m%d')}_{end_d.strftime('%Y%m%d')}"
-                else:
-                    q_list = ["全部季度"] + sorted(list(set((df_audit["季度"].unique().tolist() if not df_audit.empty else []) + [curr_qtr])), reverse=True)
-                    sel_au_q = st.selectbox("選擇稽核季度 (預設當季)", q_list, index=q_list.index(curr_qtr), key="au_qsel")
-                    period_label = sel_au_q
-            sel_au_dept = au_c3.selectbox("🏢 篩選部門", ["全部部門", "操台部門", "黃金部門"], key="au_dept")
-            sel_au_staff = au_c4.selectbox("👤 篩選同仁", ["全部同仁"] + (sorted(df_audit["填表同仁"].unique().tolist()) if not df_audit.empty else []), key="au_staff")
-
-            if df_audit.empty:
-                st.success("🎉 目前系統內尚無任何客訴紀錄！")
-            else:
+            if not df_audit.empty:
                 f_audit = df_audit.copy()
-                if audit_time_mode == "📅 自訂起訖日期區間":
-                    f_audit = f_audit[(f_audit["回報日期"] >= normalize_date_str(start_d)) & (f_audit["回報日期"] <= normalize_date_str(end_d))]
-                elif sel_au_q != "全部季度":
-                    f_audit = f_audit[f_audit["季度"] == sel_au_q]
+                if sel_au_q != "全部季度": f_audit = f_audit[f_audit["季度"] == sel_au_q]
                 if sel_au_dept != "全部部門": f_audit = f_audit[f_audit["部門"] == sel_au_dept]
                 if sel_au_staff != "全部同仁": f_audit = f_audit[f_audit["填表同仁"] == sel_au_staff]
-
-                st.divider()
-                ak1, ak2, ak3 = st.columns(3)
-                ak1.metric("🚨 區間客訴總件數", f"{len(f_audit)} 件")
-                ak2.metric("🎛️ 操台部門客訴", f"{len(f_audit[f_audit['部門'] == '操台部門'])} 件")
-                ak3.metric("✨ 黃金部門客訴", f"{len(f_audit[f_audit['部門'] == '黃金部門'])} 件")
-
-                if not f_audit.empty:
-                    f_audit = f_audit.sort_values(by="回報日期", ascending=False).reset_index(drop=True)
-                    au_stat_df = f_audit.groupby(["部門", "填表同仁"]).agg(
-                        區間客訴總次數=("回報單號", "count"),
-                        涉及直播台或管道=("2.【Where】管道/直播台", lambda x: "、".join(sorted(set(str(v) for v in x if str(v).strip()))))
-                    ).reset_index().sort_values(by="區間客訴總次數", ascending=False)
-                    st.dataframe(au_stat_df, use_container_width=True)
-
-                    au_output = io.BytesIO()
-                    with pd.ExcelWriter(au_output, engine="openpyxl") as writer:
-                        au_stat_df.to_excel(writer, index=False, sheet_name="1_季稽核客訴次數統計")
-                        f_audit.drop(columns=["回報單號", "8D檔案編碼"], errors="ignore").to_excel(writer, index=False, sheet_name="2_跨部門客訴5W1H總表")
-                        style_excel_File(writer)
-                    st.download_button(f"📥 點擊下載【季稽核客訴專案報表】Excel ({period_label}.xlsx)", data=au_output.getvalue(), file_name=f"Audit_Complaints_{period_label}.xlsx", type="primary", use_container_width=True)
-
-                    for idx, a_row in f_audit.iterrows():
-                        with st.expander(f"🚨 {a_row['回報日期']} ({a_row['季度']}) ｜ 【{a_row['部門']}】{a_row['填表同仁']} ｜ 📍 {a_row['2.【Where】管道/直播台']}", expanded=(idx == 0)):
-                            st.markdown(f"- **1. 【Who】：** {a_row['1.【Who】對象/人員']}\n- **2. 【Where】：** {a_row['2.【Where】管道/直播台']}\n- **3. 【When】：** {a_row['3.【When】發生時間/訂單日']}\n- **4. 【What】：** {a_row['4.【What】客訴問題詳情']}\n- **5. 【Why】：** {a_row['5.【Why】背後原因分析']}\n- **6. 【How】：** {a_row['6.【How】處理方式與改善結果']}")
-                            if a_row.get("有無8D") == "是" and a_row.get("8D檔案編碼"):
-                                st.download_button(f"📎 下載 8D ({a_row.get('8D檔名', '8D.xlsx')})", data=base64.b64decode(a_row["8D檔案編碼"]), file_name=f"8D_{a_row['回報單號']}_{a_row.get('8D檔名', '8D.xlsx')}", key=f"dl_au_{idx}")
+                st.dataframe(f_audit, use_container_width=True)
 # === 程式碼完整結束 ===
